@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { RotateCcw } from 'lucide-react'
+import { estimateTransit } from '../data/helpers'
 import type { Day, Stop } from '../data/types'
 import { useTrip } from '../state/TripStore'
 import { cx } from './ui'
@@ -18,12 +19,22 @@ export function useRemoveWithUndo(position: 'top' | 'bottom' = 'bottom') {
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const remove = (day: Day, stopId: string) => {
+  /** With `keepTimes`, the other places keep their times (only the travel between them is updated) */
+  const remove = (day: Day, stopId: string, keepTimes = false) => {
     const stop = day.stops.find((s) => s.id === stopId)
     if (!stop) return
     window.clearTimeout(timer.current)
     setPending({ dayId: day.id, stops: day.stops, name: stop.name })
-    dispatch({ type: 'removeStop', stopId })
+    if (keepTimes) {
+      const rest = day.stops.filter((s) => s.id !== stopId)
+      const stops = rest.map((s, i) => {
+        if (rest[i + 1]) return { ...s, transitToNext: estimateTransit(s, rest[i + 1]) }
+        const last = { ...s }
+        delete last.transitToNext
+        return last
+      })
+      dispatch({ type: 'setDayStops', dayId: day.id, stops })
+    } else dispatch({ type: 'removeStop', stopId })
     timer.current = window.setTimeout(() => setPending(null), UNDO_MS)
   }
 

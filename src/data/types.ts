@@ -236,6 +236,26 @@ export interface TripBrief {
   visits?: Visit[]
   /** "I already have a route": the user builds the days themselves after the wizard */
   selfBuild?: boolean
+  /** Flight times, to fit the first and last day around them */
+  flights?: TripFlights
+  /** Lodging for the automatic build: a recommended area, or places you already booked */
+  lodgingMode?: 'auto' | 'booked'
+  /** Booked places by leg, entered before building (turned into the trip's lodging) */
+  bookedStays?: ({ name: string; address?: string; lat: number; lng: number } | null)[]
+  /** The recommended area to sleep in, by leg, chosen by the automatic build */
+  stays?: ({ lat: number; lng: number; label: string } | null)[]
+  /** The automatic build already ran for this trip */
+  autoBuilt?: boolean
+}
+
+export interface TripFlights {
+  /** False while these are only the assumed times */
+  known: boolean
+  /** Landing on the first day and take-off on the last, "HH:MM" local time */
+  arrive: string
+  depart: string
+  arriveNo?: string
+  departNo?: string
 }
 
 export interface Trip {

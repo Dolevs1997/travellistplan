@@ -15,6 +15,16 @@ export const fromMin = (min: number) => {
 /** Times step by 5 minutes so travel and visit lengths can be fine-tuned */
 const roundUpTo5 = (min: number) => Math.ceil(min / 5) * 5
 
+/** "1530", "15:30", "9.05" or "9" as minutes since midnight; null if it isn't a time */
+export function parseClock(text: string) {
+  const t = text.trim()
+  const m = t.match(/^(\d{1,2})[:.]?(\d{2})$/) ?? t.match(/^(\d{1,2})$/)
+  if (!m) return null
+  const hours = Number(m[1])
+  const minutes = Number(m[2] ?? 0)
+  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null
+}
+
 export const DEFAULT_DAY_START = '10:00'
 export const DEFAULT_DAY_END = '18:00'
 export const dayStart = (day: Day) => day.startTime ?? DEFAULT_DAY_START

@@ -2,19 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Check, X } from 'lucide-react'
 import { openDuring, retimeStop } from '../data/dayParts'
 import { hoursOn } from '../data/explore'
-import { durationLabel, fromMin, stopDuration, timeRange, toMin } from '../data/helpers'
+import { durationLabel, fromMin, parseClock, stopDuration, timeRange, toMin } from '../data/helpers'
 import type { Day, Stop } from '../data/types'
 import { cx } from './ui'
-
-/** "1530", "15:30", "9.05" or "9" as minutes since midnight */
-function parseTime(text: string) {
-  const t = text.trim()
-  const m = t.match(/^(\d{1,2})[:.]?(\d{2})$/) ?? t.match(/^(\d{1,2})$/)
-  if (!m) return null
-  const hours = Number(m[1])
-  const minutes = Number(m[2] ?? 0)
-  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null
-}
 
 const LAST_START = 23 * 60 + 45
 const MAX_LENGTH = 12 * 60
@@ -41,7 +31,7 @@ export default function StopTimeSheet({ stop, day, number, onSave, onClose }: { 
   }
   const typed = (text: string) => {
     setDraft(text)
-    const at = parseTime(text)
+    const at = parseClock(text)
     if (at !== null) setStart(at)
   }
 

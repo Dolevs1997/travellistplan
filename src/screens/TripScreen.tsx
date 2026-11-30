@@ -7,6 +7,8 @@ import { useRemoveWithUndo } from '../components/UndoRemove'
 import { nearbyRestaurantsUrl } from '../data/restaurants'
 import Timeline from '../components/Timeline'
 import { DayVisit, useVisitEditor } from '../components/VisitParts'
+import FlightRows from '../components/FlightRows'
+import { flightPlan } from '../data/flightPlan'
 import { briefOf } from '../data/tripEdit'
 import { visitsOnDay } from '../data/visits'
 import { DayChips, IconButton, IconTile, MODE_ICON, StopNode, cx } from '../components/ui'
@@ -387,8 +389,13 @@ function DaySchedule({
   const rest = plans.length ? { ...day, stops: day.stops.filter((s) => !s.visitId) } : day
   const firstFree = rest.stops[0] ? Number(rest.stops[0].start.slice(0, 2)) * 60 + Number(rest.stops[0].start.slice(3)) : Infinity
   const block = (p: (typeof plans)[number]) => <DayVisit key={p.visit.id} plan={p} day={day} onEdit={() => editor.openVisit(p.visit)} />
+  const flights = flightPlan(trip)
+  const arrive = flights.arrive?.dayId === day.id ? flights.arrive : null
+  const depart = flights.depart?.dayId === day.id ? flights.depart : null
   return (
     <div className="flex flex-col gap-2">
+      {arrive && <FlightRows rows={arrive.rows} label="נחיתה והגעה ללינה" />}
+      {depart && <FlightRows rows={depart.before} label="צ׳ק-אאוט" />}
       {plans.filter((p) => p.leave < firstFree).map(block)}
       {(rest.stops.length > 0 || !plans.length) && (
         <Timeline
@@ -402,6 +409,7 @@ function DaySchedule({
         />
       )}
       {plans.filter((p) => p.leave >= firstFree).map(block)}
+      {depart && <FlightRows rows={depart.after} label="הדרך לטיסה הביתה" />}
       {editor.sheet}
     </div>
   )

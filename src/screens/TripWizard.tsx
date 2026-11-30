@@ -4,6 +4,8 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { AddCity, Chip, RoundStepper } from '../components/TripFields'
+import FlightsStep from '../components/FlightsStep'
+import { DEFAULT_FLIGHTS } from '../data/flightPlan'
 import { useVisitEditor } from '../components/VisitParts'
 import { visitBetween, visitsWithoutLeg } from '../data/visits'
 import { useCityPhoto } from '../data/cityPhoto'
@@ -20,6 +22,7 @@ import {
   emptyBrief,
   endDateOf,
   estimate,
+  legsWithNights,
   money,
   skeletonOps,
   totalNights,
@@ -37,7 +40,7 @@ import { navigate } from '../router'
 
 export const WIZARD_KEY = 'trip-planner:wizard'
 
-const STEPS = ['לאן', 'מתי', 'איך', 'כמה']
+const STEPS = ['לאן', 'מתי', 'איך', 'כמה', 'טיסות']
 
 interface Draft {
   brief: TripBrief
@@ -99,7 +102,7 @@ export default function TripWizard() {
   const end = endDateOf(brief)
   const days = brief.start && end ? tripLength(brief.start, end) : 0
   const datesOk = !!brief.start && brief.start >= today && days > 0 && days <= MAX_TRIP_DAYS
-  const ready = [brief.legs.length > 0 && totalNights(brief) + 1 <= MAX_TRIP_DAYS, datesOk, true, true][step]
+  const ready = [brief.legs.length > 0 && totalNights(brief) + 1 <= MAX_TRIP_DAYS, datesOk, true, true, true][step]
   const who = `${brief.adults} מבוגרים${brief.children.length ? ` + ${brief.children.length} ילדים` : ''}`
   const where = brief.legs.map((l) => l.destination.name).join(' ו')
   // What's chosen so far, in the header's middle (step 1 just says "new trip")
@@ -121,13 +124,28 @@ export default function TripWizard() {
 
   const back = () => (step === 0 ? navigate('/') : go(step - 1))
 
-  /** Creates the trip with the route and dates from the answers */
+  /** Creates the trip with the route and dates from the answers, then builds its days around the flights */
   const finish = () => {
+    const b: TripBrief = { ...brief, flights: brief.flights ?? DEFAULT_FLIGHTS, lodgingMode: brief.lodgingMode ?? 'auto' }
     dispatch({ type: 'createTrip', id: `trip-${Date.now().toString(36)}` })
-    dispatch({ type: 'setBrief', brief })
-    dispatch({ type: 'applyPlan', ops: skeletonOps(brief), newTripId: '' })
+    dispatch({ type: 'setBrief', brief: b })
+    dispatch({ type: 'applyPlan', ops: skeletonOps(b), newTripId: '' })
+    // Places already booked become the trip's lodging, for the dates of their city
+    if (b.lodgingMode === 'booked') {
+      let nights = 0
+      legsWithNights(b).forEach((leg, i) => {
+        const stay = b.bookedStays?.[i]
+        const checkIn = addDays(b.start, nights)
+        nights += leg.nights
+        if (stay)
+          dispatch({
+            type: 'addLodging',
+            item: { id: `lodging-${Date.now().toString(36)}-${i}`, name: stay.name, area: stay.address, checkIn, checkOut: addDays(b.start, nights), lat: stay.lat, lng: stay.lng, kind: 'hotel' },
+          })
+      })
+    }
     clearDraft()
-    navigate(brief.selfBuild ? '/build' : '/trip')
+    navigate(b.selfBuild ? '/build' : '/building')
   }
 
   /** "I already have a route": create the trip from the cities so far and go straight to editing it */
@@ -155,7 +173,7 @@ export default function TripWizard() {
             {step + 1}/{STEPS.length}
           </span>
         </div>
-        <ol className="grid grid-cols-4 gap-1.5" aria-label={`שלב ${step + 1} מתוך ${STEPS.length}: ${STEPS[step]}`}>
+        <ol className="grid grid-cols-5 gap-1.5" aria-label={`שלב ${step + 1} מתוך ${STEPS.length}: ${STEPS[step]}`}>
           {STEPS.map((label, i) => (
             <li key={label} aria-current={i === step ? 'step' : undefined} className={cx('h-1 rounded-full', i <= step ? 'bg-accent' : 'bg-border-strong')}>
               <span className="sr-only">
@@ -172,6 +190,7 @@ export default function TripWizard() {
         {step === 1 && <WhenStep brief={brief} patch={patch} end={end} days={days} today={today} />}
         {step === 2 && <HowStep brief={brief} patch={patch} />}
         {step === 3 && <BudgetStep brief={brief} patch={patch} />}
+        {step === 4 && <FlightsStep brief={brief} patch={patch} end={end} />}
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-[560px] flex-col gap-2 border-t border-border bg-surface px-5 pt-3.5 pb-[max(20px,env(safe-area-inset-bottom))]">
@@ -204,7 +223,7 @@ export default function TripWizard() {
               onClick={() => go(step + 1)}
               className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-semibold text-on-accent transition-opacity duration-200 ease-out disabled:opacity-40"
             >
-              {step === 0 ? (ready ? 'המשך לתאריכים' : brief.legs.length ? 'יותר מדי לילות' : 'הוסיפו יעד כדי להמשיך') : step === 1 && !datesOk ? 'בחרו תאריכים' : step === 2 ? 'המשך לתקציב' : 'המשך'}
+              {step === 0 ? (ready ? 'המשך לתאריכים' : brief.legs.length ? 'יותר מדי לילות' : 'הוסיפו יעד כדי להמשיך') : step === 1 && !datesOk ? 'בחרו תאריכים' : step === 2 ? 'המשך לתקציב' : step === 3 ? 'המשך לטיסות ולינה' : 'המשך'}
               {ready && <ArrowLeft size={20} aria-hidden="true" />}
             </button>
           )}

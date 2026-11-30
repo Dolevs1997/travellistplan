@@ -1,0 +1,120 @@
+import { airportMinutes, nearestAirport } from './airports'
+import { fromMin, toMin, tripLegs } from './helpers'
+import type { Trip, TripFlights } from './types'
+
+/**
+ * The first and last day around the flights: landing, passports and bags, the ride to where you sleep;
+ * and on the way home checking out, collecting the bags and reaching the airport three hours before take-off.
+ * Computed from the trip (flight times on the brief, lodging, or the recommended area), not stored.
+ */
+
+/** When the flight times aren't known yet: landing around noon, flying home in the evening */
+export const DEFAULT_FLIGHTS: TripFlights = { known: false, arrive: '13:00', depart: '19:00' }
+const PASSPORTS = 45
+const BEFORE_TAKEOFF = 180
+const CHECK_OUT = 11 * 60
+const ROOM_READY = 14 * 60
+
+export type FlightRowKind = 'plane' | 'pass' | 'car' | 'bed' | 'bag'
+export interface FlightRow {
+  time: number
+  kind: FlightRowKind
+  title: string
+  sub: string
+  /** A fixed point (a card), or a stretch of the way (a light row) */
+  card: boolean
+}
+
+export interface Stay {
+  lat: number
+  lng: number
+  name: string
+}
+
+/** Where you sleep in a leg: the lodging you added, else the recommended area, else the centre of town */
+export function stayOf(trip: Trip, legIndex: number): Stay | null {
+  const leg = tripLegs(trip)[legIndex]
+  if (!leg) return null
+  const checkIn = leg.days[0].date
+  const lodging = trip.lodgings?.find((l) => l.checkIn === checkIn && l.lat != null && l.lng != null)
+  if (lodging) return { lat: lodging.lat!, lng: lodging.lng!, name: lodging.name }
+  const area = trip.brief?.stays?.[legIndex]
+  if (area) return { lat: area.lat, lng: area.lng, name: area.label }
+  return { lat: leg.destination.lat, lng: leg.destination.lng, name: `מרכז ${leg.destination.name}` }
+}
+
+/** "HH:MM" for minutes that may pass midnight either way */
+export const clockOf = (m: number) => fromMin(((m % 1440) + 1440) % 1440)
+
+export interface ArrivalPlan {
+  dayId: string
+  rows: FlightRow[]
+  /** When the day's places can start; null when you land too late for them */
+  startAt: number | null
+}
+export interface DeparturePlan {
+  dayId: string
+  /** Rows before the day's places (checking out) and after them (bags, airport, take-off) */
+  before: FlightRow[]
+  after: FlightRow[]
+  /** The time for places between checking out and collecting the bags; null when there's none */
+  window: [number, number] | null
+}
+
+export function flightPlan(trip: Trip): { arrive: ArrivalPlan | null; depart: DeparturePlan | null } {
+  const flights = trip.brief?.flights
+  const legs = tripLegs(trip)
+  if (!flights || !legs.length) return { arrive: null, depart: null }
+
+  // Landing
+  const first = legs[0]
+  const inStay = stayOf(trip, 0)!
+  const inPort = nearestAirport(first.destination)
+  const land = toMin(flights.arrive)
+  const inDrive = airportMinutes(inPort, inStay)
+  const out = land + PASSPORTS
+  const atStay = out + inDrive
+  const early = atStay < ROOM_READY
+  const arrive: ArrivalPlan = {
+    dayId: first.days[0].id,
+    rows: [
+      { time: land, kind: 'plane', title: inPort ? `נחיתה ב-${inPort.code}` : 'נחיתה', sub: flights.arriveNo ? `טיסה ${flights.arriveNo}` : inPort ? inPort.city : 'בשדה התעופה הקרוב', card: true },
+      { time: land, kind: 'pass', title: 'דרכונים ומזוודות', sub: `כ-${PASSPORTS} דק׳`, card: false },
+      { time: out, kind: 'car', title: 'מונית ללינה', sub: `כ-${inDrive} דק׳`, card: false },
+      { time: atStay, kind: 'bed', title: `${early ? 'השארת מזוודות' : 'צ׳ק-אין'} · ${inStay.name}`, sub: early ? 'החדר בדרך כלל מוכן מ-15:00' : 'קבלת חדר בדרך כלל מ-15:00', card: true },
+    ],
+    startAt: atStay + (early ? 15 : 30) <= 21 * 60 ? atStay + (early ? 15 : 30) : null,
+  }
+
+  // Flying home
+  const last = legs[legs.length - 1]
+  const outStay = stayOf(trip, legs.length - 1)!
+  const outPort = nearestAirport(last.destination)
+  const takeoff = toMin(flights.depart)
+  const outDrive = airportMinutes(outPort, outStay)
+  const atAirport = takeoff - BEFORE_TAKEOFF
+  const leave = atAirport - outDrive
+  const bags = leave - 10
+  const checkout = Math.min(CHECK_OUT, bags)
+  const window: [number, number] | null = bags - 10 - (checkout + 15) >= 60 ? [checkout + 15, bags - 10] : null
+  const name = outStay.name
+  const tail: FlightRow[] = [
+    { time: leave, kind: 'car', title: 'נסיעה לשדה התעופה', sub: `כ-${outDrive} דק׳ במונית${leave < 0 ? ' · בלילה שלפני' : ''}`, card: false },
+    { time: atAirport, kind: 'pass', title: outPort ? `בשדה · ${outPort.code}` : 'בשדה התעופה', sub: 'שלוש שעות לפני הטיסה', card: true },
+    { time: takeoff, kind: 'plane', title: 'המראה הביתה', sub: flights.departNo ? `טיסה ${flights.departNo}` : outPort ? outPort.city : '', card: true },
+  ]
+  const depart: DeparturePlan = window
+    ? {
+        dayId: last.days[last.days.length - 1].id,
+        before: [{ time: checkout, kind: 'bag', title: `צ׳ק-אאוט · ${name}`, sub: 'משאירים את המזוודות בקבלה', card: true }],
+        after: [{ time: bags, kind: 'bag', title: 'איסוף המזוודות', sub: name, card: true }, ...tail],
+        window,
+      }
+    : {
+        dayId: last.days[last.days.length - 1].id,
+        before: [],
+        after: [{ time: checkout, kind: 'bag', title: `צ׳ק-אאוט · ${name}`, sub: 'ויוצאים לשדה', card: true }, ...tail],
+        window: null,
+      }
+  return { arrive, depart }
+}
