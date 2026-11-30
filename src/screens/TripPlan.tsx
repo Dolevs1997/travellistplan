@@ -14,6 +14,7 @@ import {
 import { isoRange, shortDate, tripLegs } from '../data/helpers'
 import { useTrip } from '../state/TripStore'
 import { navigate } from '../router'
+import { T } from '../i18n'
 
 /** Trip details: dates, lodging, restaurants and activities, editable any time. */
 export default function TripPlan() {
@@ -26,7 +27,7 @@ export default function TripPlan() {
 
   const legs = tripLegs(trip)
   const city = legs.map((l) => l.destination.name).join(' ') || (trip.destination?.name ?? '')
-  const days = trip.days.map((d, i) => ({ id: d.id, date: d.date, label: `יום ${i + 1} · ${shortDate(d.date)}` }))
+  const days = trip.days.map((d, i) => ({ id: d.id, date: d.date, label: T.TripPlan.k9(i + 1, shortDate(d.date)) }))
   const legViews = legs.map((l) => {
     const from = trip.days.indexOf(l.days[0]) + 1
     return {
@@ -48,27 +49,27 @@ export default function TripPlan() {
   return (
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col gap-4 px-4 pt-4 pb-10">
       <header className="flex items-center gap-3">
-        <IconButton label="חזרה" onClick={() => (history.length > 1 ? history.back() : navigate('/overview'))}>
+        <IconButton label={T.TripPlan.k8} onClick={() => (history.length > 1 ? history.back() : navigate('/overview'))}>
           <ArrowRight size={20} aria-hidden="true" />
         </IconButton>
         <div className="flex min-w-0 flex-col">
-          <h1 className="truncate text-2xl font-bold">פרטי הטיול</h1>
+          <h1 className="truncate text-2xl font-bold">{T.TripPlan.k7}</h1>
           <span className="text-[13px] text-muted">
             {trip.name}
             {countries.length ? ` · ${countries.join(', ')}` : ''}
           </span>
         </div>
         <div className="ms-auto flex gap-2">
-          <IconButton label="בנייה עצמית: הימים והעצירות" to="/build">
+          <IconButton label={T.TripPlan.k6} to="/build">
             <Route size={20} aria-hidden="true" />
           </IconButton>
-          <IconButton label="עריכת הטיול: ערים, לילות והתניידות" to="/edit">
+          <IconButton label={T.TripPlan.k5} to="/edit">
             <Pencil size={20} aria-hidden="true" />
           </IconButton>
         </div>
       </header>
 
-      <Section icon={CalendarDays} title="תאריכים">
+      <Section icon={CalendarDays} title={T.TripPlan.k4}>
         <DateRangeFields
           start={start}
           end={end}
@@ -81,7 +82,7 @@ export default function TripPlan() {
               <div className="flex flex-col gap-2">
                 {lostStops > 0 && (
                   <p role="alert" className="rounded-card border border-dashed border-accent-2 bg-accent-2/6 px-3 py-2 text-[13px] text-accent-2">
-                    {lostStops} עצירות בימים שיוצאים מהטווח יימחקו.
+                    {lostStops} {T.TripPlan.k3}
                   </p>
                 )}
                 <div className="grid grid-cols-2 gap-2">
@@ -91,7 +92,7 @@ export default function TripPlan() {
                     onClick={() => dispatch({ type: 'setTripDates', startDate: start, endDate: end })}
                     className="h-11 rounded-tile bg-accent text-[15px] font-semibold text-on-accent disabled:opacity-40"
                   >
-                    עדכון תאריכים
+                    {T.TripPlan.k2}
                   </button>
                   <button
                     type="button"
@@ -101,7 +102,7 @@ export default function TripPlan() {
                     }}
                     className="h-11 rounded-tile border border-border-strong text-[15px] font-medium"
                   >
-                    ביטול
+                    {T.TripPlan.k1}
                   </button>
                 </div>
               </div>

@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { eatNear, explorePlaces, findPlaceId, lodgingNearby, parseEat, parseRestaurant, restaurantDetails, lookupPlace, parseExplore, parseNearby, parsePhoto, parseQuery, parseSpot, parseSuggest, photoUrl, placeSpot, suggestPlaces } from './server/places'
+import { eatNear, explorePlaces, findPlaceId, lodgingNearby, parseEat, parseRestaurant, restaurantDetails, lookupPlace, parseExplore, parseNearby, parsePhoto, parseQuery, parseSpot, parseSuggest, photoUrl, placeSpot, setLang, suggestPlaces } from './server/places'
 
 /**
  * /api/place, /api/lodging, /api/photo, /api/suggest, /api/spot, /api/explore, /api/eat and /api/restaurant on the dev and preview servers, like the Netlify functions in production.
@@ -20,6 +20,7 @@ function placesApi(key: string | undefined): Plugin {
     }
     if (!key) return send(503, { disabled: true })
     try {
+      setLang(url.searchParams.get('lang'))
       if (route === '/api/place') {
         const q = parseQuery(url.searchParams)
         if (!q) return send(400, { error: 'bad request' })

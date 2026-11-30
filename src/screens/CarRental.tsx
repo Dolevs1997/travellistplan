@@ -7,12 +7,13 @@ import { RENTAL_COMPANIES, RENTAL_COMPARE_URL, rentalPerDay, type RentalFilters 
 import { useEditableBrief } from '../data/tripEdit'
 import { useTrip } from '../state/TripStore'
 import { navigate } from '../router'
+import { T } from '../i18n'
 
 const FILTERS: { id: keyof RentalFilters; label: string }[] = [
-  { id: 'automatic', label: 'גיר אוטומטי' },
-  { id: 'family', label: 'רכב משפחתי' },
-  { id: 'fullInsurance', label: 'ביטוח מלא' },
-  { id: 'freeCancel', label: 'ביטול חינם' },
+  { id: 'automatic', label: T.CarRental.k28 },
+  { id: 'family', label: T.CarRental.k27 },
+  { id: 'fullInsurance', label: T.CarRental.k26 },
+  { id: 'freeCancel', label: T.CarRental.k25 },
 ]
 
 /** Pick a rental company for one destination: estimated prices, links to each company and to a comparison site */
@@ -26,8 +27,8 @@ export default function CarRental({ destId }: { destId: string }) {
   // Default pick-up: where you sleep in this city, if it's chosen
   const savedLeg = tripLegs(state.trip).find((l) => l.destination.id === destId)
   const stay = savedLeg ? (state.trip.lodgings ?? []).find((l) => l.checkIn <= savedLeg.days[savedLeg.days.length - 1].date && l.checkOut > savedLeg.days[0].date) : undefined
-  const [pickup, setPickup] = useState(saved?.pickup ?? stay?.name ?? 'מרכז העיר')
-  const [dropoff, setDropoff] = useState(saved?.dropoff ?? (i === brief.legs.length - 1 ? 'שדה התעופה' : 'מרכז העיר'))
+  const [pickup, setPickup] = useState(saved?.pickup ?? stay?.name ?? T.CarRental.k23)
+  const [dropoff, setDropoff] = useState(saved?.dropoff ?? (i === brief.legs.length - 1 ? T.CarRental.k24 : T.CarRental.k23))
   const [filters, setFilters] = useState<RentalFilters>({ automatic: true, family: travelers(brief) > 4, fullInsurance: false, freeCancel: false })
   // Return to wherever this was opened from (the city screen or the edit screen)
   const back = () => (history.length > 1 ? history.back() : navigate(editing ? '/edit' : '/plan'))
@@ -35,9 +36,9 @@ export default function CarRental({ destId }: { destId: string }) {
   if (!leg) {
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 px-5 pt-16 text-center">
-        <p className="text-muted">העיר הזו כבר לא בטיול.</p>
+        <p className="text-muted">{T.CarRental.k22}</p>
         <button type="button" onClick={back} className="h-11 rounded-tile bg-accent px-5 font-semibold text-on-accent">
-          חזרה
+          {T.CarRental.k21}
         </button>
       </div>
     )
@@ -59,29 +60,29 @@ export default function CarRental({ destId }: { destId: string }) {
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col pb-[110px]">
       <div className="flex flex-col gap-3 px-5 pt-4">
         <header className="flex items-center gap-3">
-          <IconButton label="חזרה לעריכת הטיול" onClick={back}>
+          <IconButton label={T.CarRental.k20} onClick={back}>
             <ArrowRight size={20} aria-hidden="true" />
           </IconButton>
           <div className="flex flex-col gap-0.5">
-            <h1 className="text-[22px] font-bold">רכב ב{dest.name}</h1>
+            <h1 className="text-[22px] font-bold">{T.CarRental.k19}{dest.name}</h1>
             <span className="text-[13px] text-muted">
-              {days === 1 ? 'יום אחד' : `${days} ימים`} · {travelers(brief)} נוסעים
+              {days === 1 ? T.CarRental.k18 : T.CarRental.k17(days)} · {travelers(brief)} {T.CarRental.k16}
             </span>
           </div>
         </header>
 
         <div className="grid grid-cols-2 gap-2">
           <label className={field}>
-            <span className="text-xs text-muted">איסוף{from ? ` · ${shortDate(from)}` : ''}</span>
+            <span className="text-xs text-muted">{T.CarRental.k15}{from ? ` · ${shortDate(from)}` : ''}</span>
             <input value={pickup} onChange={(e) => setPickup(e.target.value)} className="min-w-0 bg-transparent text-sm font-semibold outline-none" />
           </label>
           <label className={field}>
-            <span className="text-xs text-muted">החזרה{to ? ` · ${shortDate(to)}` : ''}</span>
+            <span className="text-xs text-muted">{T.CarRental.k14}{to ? ` · ${shortDate(to)}` : ''}</span>
             <input value={dropoff} onChange={(e) => setDropoff(e.target.value)} className="min-w-0 bg-transparent text-sm font-semibold outline-none" />
           </label>
         </div>
 
-        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" role="group" aria-label="סינון">
+        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" role="group" aria-label={T.CarRental.k13}>
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -98,7 +99,7 @@ export default function CarRental({ destId }: { destId: string }) {
           ))}
         </div>
 
-        <div role="radiogroup" aria-label="חברת השכרה" className="flex flex-col gap-2">
+        <div role="radiogroup" aria-label={T.CarRental.k12} className="flex flex-col gap-2">
           {RENTAL_COMPANIES.map((c) => {
             const on = company === c.name
             const perDay = rentalPerDay(dest, c, filters)
@@ -113,13 +114,13 @@ export default function CarRental({ destId }: { destId: string }) {
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-base font-semibold">{c.name}</span>
                     <span className="truncate text-xs text-muted">
-                      {filters.family ? c.car.family : c.car.small} · {filters.automatic ? 'אוטומט' : 'ידני'}
+                      {filters.family ? c.car.family : c.car.small} · {filters.automatic ? T.CarRental.k11 : T.CarRental.k10}
                     </span>
                     <span className="text-[13px]">
                       <strong className={cx('font-bold', on && 'text-accent')}>
                         <bdi dir="ltr">~€{perDay}</bdi>
                       </strong>{' '}
-                      ליום · <bdi dir="ltr">~€{perDay * days}</bdi> סה״כ
+                      {T.CarRental.k9} <bdi dir="ltr">~€{perDay * days}</bdi> {T.CarRental.k8}
                     </span>
                   </span>
                 </button>
@@ -127,10 +128,10 @@ export default function CarRental({ destId }: { destId: string }) {
                   href={c.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`מעבר לאתר ${c.name}`}
+                  aria-label={T.CarRental.k7(c.name)}
                   className="flex h-10 shrink-0 items-center gap-1 rounded-xl border border-border-strong px-2.5 text-[13px]"
                 >
-                  לאתר
+                  {T.CarRental.k6}
                   <ExternalLink size={14} aria-hidden="true" />
                 </a>
               </div>
@@ -141,18 +142,18 @@ export default function CarRental({ destId }: { destId: string }) {
         <a href={RENTAL_COMPARE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 rounded-2xl bg-accent/12 px-3.5 py-2.5 text-accent">
           <Search size={20} aria-hidden="true" />
           <span className="flex flex-1 flex-col gap-px">
-            <span className="text-sm font-semibold">השוואה בין כל החברות</span>
-            <span className="text-xs">באתר השוואת השכרות חיצוני</span>
+            <span className="text-sm font-semibold">{T.CarRental.k5}</span>
+            <span className="text-xs">{T.CarRental.k4}</span>
           </span>
           <ExternalLink size={16} aria-hidden="true" />
         </a>
 
-        <p className="text-xs leading-[1.4] text-muted">המחירים משוערים לפי רמת המחירים ביעד. ההזמנה והתשלום נעשים באתר החברה.</p>
+        <p className="text-xs leading-[1.4] text-muted">{T.CarRental.k3}</p>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[560px] border-t border-border bg-surface px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">
         <button type="button" onClick={save} className="h-[52px] w-full rounded-2xl bg-accent text-base font-semibold text-on-accent">
-          שמירת {company} ל{dest.name}
+          {T.CarRental.k2} {company} {T.CarRental.k1}{dest.name}
         </button>
       </div>
     </div>

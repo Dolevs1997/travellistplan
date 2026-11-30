@@ -5,6 +5,7 @@ import { mockTrip } from '../data/mockTrip'
 import { DEFAULT_VISIT, dayStart, estimateTransit, fromMin, insertStop, isoRange, nextStartAfter, reflowFrom, stopDuration, toMin } from '../data/helpers'
 import { mergeKeepingVisits, syncVisitStops } from '../data/visits'
 import type { Activity, Day, Destination, Expense, Lodging, PlaceInfo, SavedRestaurant, Stop, Transit, Trip, TripBrief, TripExtras } from '../data/types'
+import { T } from '../i18n'
 
 /** What screens read: the active trip plus UI state */
 export interface State {
@@ -154,8 +155,8 @@ function autoName(trip: Trip) {
     if (n && !names.includes(n)) names.push(n)
   }
   if (!names.length) return trip.name
-  const joined = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} ו${names[names.length - 1]}`
-  return `טיול ל${joined}`
+  const joined = names.length === 1 ? names[0] : T.TripStore.k3(names.slice(0, -1).join(', '), names[names.length - 1])
+  return T.TripStore.k2(joined)
 }
 
 const mapDay = (trip: Trip, dayId: string, fn: (d: Day) => Day): Trip => ({
@@ -254,7 +255,7 @@ function tripReducer(trip: Trip, action: Action): { trip: Trip; selectedStopId?:
     case 'setupTrip': {
       const { destination, startDate, endDate, extras } = action
       // Activities/restaurants picked during setup refer to days by date; map them to the new day ids
-      const base = withDates({ ...trip, name: `טיול ל${destination.name}`, destination, days: [] }, startDate, endDate)
+      const base = withDates({ ...trip, name: T.TripStore.k2(destination.name), destination, days: [] }, startDate, endDate)
       return { trip: { ...base, ...extras } }
     }
     case 'setRoute': {
@@ -437,7 +438,7 @@ function reducer(store: Store, action: Action): Store {
     case 'selectStop':
       return { ...store, selectedStopId: action.stopId }
     case 'createTrip': {
-      const trip: Trip = { id: action.id, name: 'טיול חדש', destination: null, days: [], budget: newBudget() }
+      const trip: Trip = { id: action.id, name: T.TripStore.k1, destination: null, days: [], budget: newBudget() }
       return { trips: [...store.trips, trip], activeTripId: trip.id, activeDayId: '', selectedStopId: null }
     }
     case 'setActiveTrip': {

@@ -5,6 +5,7 @@ import { dayDestination, freeSlot, isPastDay, stopStatus, hasLocation } from '..
 import { prefersReducedMotion } from '../router'
 import { applyMapTheme, currentStyleUrl } from '../maplibreSetup'
 import { mapColors, useTheme } from '../theme'
+import { T } from '../i18n'
 
 const PLUS_SVG =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>'
@@ -149,7 +150,7 @@ export default function TripMap({ trip, day, selectedStopId, onSelectStop, onSug
       btn.type = 'button'
       btn.className = `pin pin--${status}${s.id === selectedStopId ? ' pin--selected' : ''}`
       btn.textContent = String(i + 1)
-      const statusText = status === 'done' ? 'הושלם' : status === 'current' ? 'אתם כאן' : 'בהמשך'
+      const statusText = status === 'done' ? T.TripMap.k6 : status === 'current' ? T.TripMap.k4 : T.TripMap.k5
       btn.setAttribute('aria-label', `${i + 1}. ${s.name} – ${statusText}`)
       btn.setAttribute('aria-pressed', String(s.id === selectedStopId))
       btn.addEventListener('click', (e) => {
@@ -160,7 +161,7 @@ export default function TripMap({ trip, day, selectedStopId, onSelectStop, onSug
       if (status === 'current') {
         const label = document.createElement('span')
         label.className = 'pin-label'
-        label.textContent = 'אתם כאן'
+        label.textContent = T.TripMap.k4
         label.setAttribute('aria-hidden', 'true')
         wrap.appendChild(label)
       }
@@ -173,7 +174,7 @@ export default function TripMap({ trip, day, selectedStopId, onSelectStop, onSug
         btn.type = 'button'
         btn.className = 'pin pin--suggestion'
         btn.innerHTML = PLUS_SVG
-        btn.setAttribute('aria-label', `הצעה: ${g.name}`)
+        btn.setAttribute('aria-label', T.TripMap.k3(g.name))
         btn.addEventListener('click', (e) => {
           e.stopPropagation()
           cb.current.onSuggestion(g.id)
@@ -232,10 +233,10 @@ export default function TripMap({ trip, day, selectedStopId, onSelectStop, onSug
 
   return (
     <div className="absolute inset-0 bg-map-bg">
-      <div ref={container} className="h-full w-full" role="region" aria-label={`מפת ${day.title}`} />
+      <div ref={container} className="h-full w-full" role="region" aria-label={T.TripMap.k2(day.title)} />
       {failed && (
         <p className="absolute inset-x-6 top-1/3 text-center text-sm text-muted">
-          לא הצלחנו לטעון את המפה במכשיר הזה. הלו״ז זמין בחלונית למטה.
+          {T.TripMap.k1}
         </p>
       )}
     </div>

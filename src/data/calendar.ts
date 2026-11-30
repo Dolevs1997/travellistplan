@@ -1,5 +1,6 @@
 import { directionsUrl, hasLocation } from './helpers'
 import type { Trip } from './types'
+import { T } from '../i18n'
 
 /**
  * The trip as a calendar file (.ics): one event per stop, at the stop's planned time. Times are "floating"
@@ -28,7 +29,7 @@ export function tripCalendar(trip: Trip) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//trip-planner//HE', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(trip.name)}`]
   trip.days.forEach((d, i) =>
     d.stops.forEach((s) => {
-      const notes = [`יום ${i + 1} בטיול`, s.note, s.needsBooking && !s.booked ? 'צריך להזמין מראש' : undefined, hasLocation(s) ? `ניווט: ${directionsUrl(s)}` : undefined].filter(Boolean).join('\n')
+      const notes = [T.calendar.k3(i + 1), s.note, s.needsBooking && !s.booked ? T.calendar.k2 : undefined, hasLocation(s) ? T.calendar.k1(directionsUrl(s)) : undefined].filter(Boolean).join('\n')
       lines.push(
         'BEGIN:VEVENT',
         `UID:${trip.id}-${s.id}@trip-planner`,

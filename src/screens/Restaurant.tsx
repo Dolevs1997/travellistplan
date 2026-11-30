@@ -9,6 +9,7 @@ import { googlePhoto } from '../data/lodging'
 import { findVisit, nextInVisit } from '../data/visits'
 import { navigate } from '../router'
 import { useTrip } from '../state/TripStore'
+import { T } from '../i18n'
 
 
 /**
@@ -51,16 +52,16 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
   if (failed)
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 px-5 pt-16 text-center">
-        <p className="text-muted">לא הצלחנו לטעון את פרטי המסעדה כרגע.</p>
+        <p className="text-muted">{T.Restaurant.k36}</p>
         <button type="button" onClick={back} className="h-11 rounded-tile bg-accent px-5 font-semibold text-on-accent">
-          חזרה
+          {T.Restaurant.k35}
         </button>
       </div>
     )
   if (!r)
     return (
       <p role="status" className="p-10 text-center text-sm text-muted">
-        טוענים את המסעדה…
+        {T.Restaurant.k34}
       </p>
     )
 
@@ -91,11 +92,11 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
               const i = Math.round(Math.abs(el.scrollLeft) / el.clientWidth)
               if (i !== photo) setPhoto(i)
             }}
-            aria-label="תמונות המסעדה"
+            aria-label={T.Restaurant.k33}
             role="region"
           >
             {r.gallery.map((g, i) => (
-              <img key={g.name} src={googlePhoto(g.name, 960)} alt={`${r.name} – תמונה ${i + 1}`} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full shrink-0 snap-center object-cover" />
+              <img key={g.name} src={googlePhoto(g.name, 960)} alt={T.Restaurant.k32(r.name, i + 1)} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full shrink-0 snap-center object-cover" />
             ))}
           </div>
         ) : (
@@ -103,18 +104,18 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
             <UtensilsCrossed size={40} aria-hidden="true" />
           </span>
         )}
-        <button type="button" aria-label="חזרה" onClick={back} className="absolute top-3.5 right-3.5 flex size-[42px] items-center justify-center rounded-full bg-surface/94 text-text shadow">
+        <button type="button" aria-label={T.Restaurant.k31} onClick={back} className="absolute top-3.5 start-3.5 flex size-[42px] items-center justify-center rounded-full bg-surface/94 text-text shadow">
           <ArrowRight size={20} aria-hidden="true" />
         </button>
         {r.gallery.length > 0 && (
-          <span className="absolute bottom-3 left-3 flex h-[26px] items-center gap-1.5 rounded-full bg-black/65 px-2.5 text-xs text-white">
+          <span className="absolute bottom-3 end-3 flex h-[26px] items-center gap-1.5 rounded-full bg-black/65 px-2.5 text-xs text-white">
             <Images size={13} aria-hidden="true" />
             {photo + 1} / {r.gallery.length}
           </span>
         )}
         {current?.author && (
-          <a href={current.authorUrl} target="_blank" rel="noopener noreferrer" className="absolute right-3.5 bottom-3.5 max-w-[55%] truncate text-[10px] text-white/90 drop-shadow">
-            תמונה: {current.author}
+          <a href={current.authorUrl} target="_blank" rel="noopener noreferrer" className="absolute start-3.5 bottom-3.5 max-w-[55%] truncate text-[10px] text-white/90 drop-shadow">
+            {T.Restaurant.k30} {current.author}
           </a>
         )}
       </div>
@@ -122,7 +123,7 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
       {r.gallery.length > 1 && (
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pt-2">
           {r.gallery.map((g, i) => (
-            <button key={g.name} type="button" aria-label={`תמונה ${i + 1}`} aria-pressed={i === photo} onClick={() => show(i)} className="shrink-0">
+            <button key={g.name} type="button" aria-label={T.Restaurant.k29(i + 1)} aria-pressed={i === photo} onClick={() => show(i)} className="shrink-0">
               <img
                 src={googlePhoto(g.name, 160)}
                 alt=""
@@ -149,47 +150,47 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
           <span className="text-sm">
             {hours ? (
               <>
-                ביום {dayIndex + 1} ({shortDate(day.date)}): <bdi>{hours}</bdi>
+                {T.Restaurant.k4} {dayIndex + 1} ({shortDate(day.date)}): <bdi>{hours}</bdi>
               </>
             ) : (
-              <span className="text-muted">שעות הפתיחה לא ידועות</span>
+              <span className="text-muted">{T.Restaurant.k28}</span>
             )}
           </span>
         )}
         {r.priceRange && (
           <span className="text-sm text-muted">
-            מחיר לאדם: <bdi>{r.priceRange}</bdi>
+            {T.Restaurant.k27} <bdi>{r.priceRange}</bdi>
           </span>
         )}
         {r.summary && <p className="pt-1 text-sm leading-relaxed">{r.summary}</p>}
       </div>
 
       <div className="flex gap-2 px-4 pt-3.5">
-        {r.phone && <Action href={`tel:${r.phone.replace(/\s/g, '')}`} icon={<Phone size={20} />} label="התקשרו" />}
-        {reserveUrl && <Action href={reserveUrl} icon={<CalendarCheck size={20} />} label="הזמנת מקום" external />}
-        <Action href={directionsUrl(r)} icon={<Navigation size={20} />} label="ניווט" external />
-        {r.website && <Action href={r.website} icon={<Globe size={20} />} label="אתר" external />}
+        {r.phone && <Action href={`tel:${r.phone.replace(/\s/g, '')}`} icon={<Phone size={20} />} label={T.Restaurant.k26} />}
+        {reserveUrl && <Action href={reserveUrl} icon={<CalendarCheck size={20} />} label={T.Restaurant.k25} external />}
+        <Action href={directionsUrl(r)} icon={<Navigation size={20} />} label={T.Restaurant.k24} external />
+        {r.website && <Action href={r.website} icon={<Globe size={20} />} label={T.Restaurant.k23} external />}
       </div>
 
-      <section aria-label="תפריט" className="flex flex-col gap-2.5 px-4 pt-5">
-        <h2 className="text-[17px] font-bold">תפריט</h2>
+      <section aria-label={T.Restaurant.k22} className="flex flex-col gap-2.5 px-4 pt-5">
+        <h2 className="text-[17px] font-bold">{T.Restaurant.k21}</h2>
         <div className="flex flex-col gap-2.5 rounded-[18px] border border-border bg-surface p-3.5">
           <span className="flex items-center gap-2.5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent">
               <UtensilsCrossed size={20} aria-hidden="true" />
             </span>
-            <span className="text-[13px] leading-relaxed text-muted">התפריט המלא, עם מחירים ותמונות של המנות – באתר המסעדה ובגוגל מפות.</span>
+            <span className="text-[13px] leading-relaxed text-muted">{T.Restaurant.k20}</span>
           </span>
           <div className="flex gap-2">
-            {r.website && <LinkButton href={r.website}>התפריט באתר</LinkButton>}
-            {r.mapsUrl && <LinkButton href={r.mapsUrl}>תפריט בגוגל מפות</LinkButton>}
+            {r.website && <LinkButton href={r.website}>{T.Restaurant.k19}</LinkButton>}
+            {r.mapsUrl && <LinkButton href={r.mapsUrl}>{T.Restaurant.k18}</LinkButton>}
           </div>
         </div>
       </section>
 
       {facts.length > 0 && (
-        <section aria-label="מה כדאי לדעת" className="flex flex-col gap-2.5 px-4 pt-5">
-          <h2 className="text-[17px] font-bold">מה כדאי לדעת</h2>
+        <section aria-label={T.Restaurant.k17} className="flex flex-col gap-2.5 px-4 pt-5">
+          <h2 className="text-[17px] font-bold">{T.Restaurant.k16}</h2>
           <div className="flex flex-wrap gap-1.5">
             {facts.map(([k, label]) => (
               <span key={k} className="inline-flex h-8 items-center rounded-full bg-raised px-3 text-xs font-medium">
@@ -200,12 +201,12 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
         </section>
       )}
 
-      <section aria-label="דירוג וביקורות" className="flex flex-col gap-2.5 px-4 pt-5">
+      <section aria-label={T.Restaurant.k15} className="flex flex-col gap-2.5 px-4 pt-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-[17px] font-bold">דירוג וביקורות</h2>
+          <h2 className="text-[17px] font-bold">{T.Restaurant.k14}</h2>
           {r.mapsUrl && (
             <a href={r.mapsUrl} target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold text-accent">
-              כל הביקורות בגוגל
+              {T.Restaurant.k13}
             </a>
           )}
         </div>
@@ -214,7 +215,7 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
             <b className="text-[38px] leading-none font-bold">{r.rating.toFixed(1)}</b>
             <span className="flex flex-col gap-1">
               <Stars n={r.rating} />
-              <span className="text-xs text-muted">{(r.ratingCount ?? 0).toLocaleString('en-US')} ביקורות בגוגל</span>
+              <span className="text-xs text-muted">{(r.ratingCount ?? 0).toLocaleString('en-US')} {T.Restaurant.k12}</span>
             </span>
           </div>
         ) : null}
@@ -223,8 +224,8 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
         ))}
       </section>
 
-      <section aria-label="מיקום" className="flex flex-col gap-2.5 px-4 pt-5">
-        <h2 className="text-[17px] font-bold">מיקום</h2>
+      <section aria-label={T.Restaurant.k11} className="flex flex-col gap-2.5 px-4 pt-5">
+        <h2 className="text-[17px] font-bold">{T.Restaurant.k10}</h2>
         <a
           href={r.mapsUrl ?? directionsUrl(r)}
           target="_blank"
@@ -241,7 +242,7 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
         </a>
       </section>
 
-      <p className="px-4 pt-4 text-center text-[11px] text-muted">תמונות, דירוגים וביקורות: Google</p>
+      <p className="px-4 pt-4 text-center text-[11px] text-muted">{T.Restaurant.k9}</p>
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[560px] border-t border-border bg-bg px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
         {inTrip || added ? (
@@ -255,7 +256,7 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-accent text-base font-semibold text-accent"
           >
             <Check size={18} aria-hidden="true" />
-            {inTrip ? `בלו״ז ביום ${inTrip.i + 1} · ${inTrip.s.start}` : 'נוסף ללו״ז'} – לצפייה
+            {inTrip ? T.Restaurant.k8(inTrip.i + 1, inTrip.s.start) : T.Restaurant.k7} {T.Restaurant.k6}
           </button>
         ) : pre && mealId && day ? (
           <button
@@ -264,7 +265,7 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-3 text-[15px] font-semibold whitespace-nowrap text-on-accent"
           >
             <Plus size={18} className="shrink-0" aria-hidden="true" />
-            הוספה {MEALS[mealId].to} ביום {dayIndex + 1} · {timeRange(fromMin(pre.start), fromMin(pre.end))}
+            {T.Restaurant.k5} {MEALS[mealId].to} {T.Restaurant.k4} {dayIndex + 1} · {timeRange(fromMin(pre.start), fromMin(pre.end))}
           </button>
         ) : (
           <button
@@ -273,10 +274,10 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-on-accent"
           >
             <Plus size={18} aria-hidden="true" />
-            בחירת יום וארוחה
+            {T.Restaurant.k3}
           </button>
         )}
-        {pre?.shift && !inTrip && !added ? <p className="pt-1.5 text-center text-xs text-muted">מה שאחרי הארוחה יזוז ב-{pre.shift} דק׳</p> : null}
+        {pre?.shift && !inTrip && !added ? <p className="pt-1.5 text-center text-xs text-muted">{T.Restaurant.k2}{pre.shift} {T.Restaurant.k1}</p> : null}
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { airportMinutes, nearestAirport } from './airports'
 import { fromMin, toMin, tripLegs } from './helpers'
 import type { Trip, TripFlights } from './types'
+import { T } from '../i18n'
 
 /**
  * The first and last day around the flights: landing, passports and bags, the ride to where you sleep;
@@ -40,7 +41,7 @@ export function stayOf(trip: Trip, legIndex: number): Stay | null {
   if (lodging) return { lat: lodging.lat!, lng: lodging.lng!, name: lodging.name }
   const area = trip.brief?.stays?.[legIndex]
   if (area) return { lat: area.lat, lng: area.lng, name: area.label }
-  return { lat: leg.destination.lat, lng: leg.destination.lng, name: `מרכז ${leg.destination.name}` }
+  return { lat: leg.destination.lat, lng: leg.destination.lng, name: T.flightPlan.k22(leg.destination.name) }
 }
 
 /** "HH:MM" for minutes that may pass midnight either way */
@@ -78,10 +79,10 @@ export function flightPlan(trip: Trip): { arrive: ArrivalPlan | null; depart: De
   const arrive: ArrivalPlan = {
     dayId: first.days[0].id,
     rows: [
-      { time: land, kind: 'plane', title: inPort ? `נחיתה ב-${inPort.code}` : 'נחיתה', sub: flights.arriveNo ? `טיסה ${flights.arriveNo}` : inPort ? inPort.city : 'בשדה התעופה הקרוב', card: true },
-      { time: land, kind: 'pass', title: 'דרכונים ומזוודות', sub: `כ-${PASSPORTS} דק׳`, card: false },
-      { time: out, kind: 'car', title: 'מונית ללינה', sub: `כ-${inDrive} דק׳`, card: false },
-      { time: atStay, kind: 'bed', title: `${early ? 'השארת מזוודות' : 'צ׳ק-אין'} · ${inStay.name}`, sub: early ? 'החדר בדרך כלל מוכן מ-15:00' : 'קבלת חדר בדרך כלל מ-15:00', card: true },
+      { time: land, kind: 'plane', title: inPort ? T.flightPlan.k21(inPort.code) : T.flightPlan.k20, sub: flights.arriveNo ? T.flightPlan.k5(flights.arriveNo) : inPort ? inPort.city : T.flightPlan.k19, card: true },
+      { time: land, kind: 'pass', title: T.flightPlan.k18, sub: T.flightPlan.k16(PASSPORTS), card: false },
+      { time: out, kind: 'car', title: T.flightPlan.k17, sub: T.flightPlan.k16(inDrive), card: false },
+      { time: atStay, kind: 'bed', title: `${early ? T.flightPlan.k15 : T.flightPlan.k14} · ${inStay.name}`, sub: early ? T.flightPlan.k13 : T.flightPlan.k12, card: true },
     ],
     startAt: atStay + (early ? 15 : 30) <= 21 * 60 ? atStay + (early ? 15 : 30) : null,
   }
@@ -99,21 +100,21 @@ export function flightPlan(trip: Trip): { arrive: ArrivalPlan | null; depart: De
   const window: [number, number] | null = bags - 10 - (checkout + 15) >= 60 ? [checkout + 15, bags - 10] : null
   const name = outStay.name
   const tail: FlightRow[] = [
-    { time: leave, kind: 'car', title: 'נסיעה לשדה התעופה', sub: `כ-${outDrive} דק׳ במונית${leave < 0 ? ' · בלילה שלפני' : ''}`, card: false },
-    { time: atAirport, kind: 'pass', title: outPort ? `בשדה · ${outPort.code}` : 'בשדה התעופה', sub: 'שלוש שעות לפני הטיסה', card: true },
-    { time: takeoff, kind: 'plane', title: 'המראה הביתה', sub: flights.departNo ? `טיסה ${flights.departNo}` : outPort ? outPort.city : '', card: true },
+    { time: leave, kind: 'car', title: T.flightPlan.k11, sub: T.flightPlan.k23(outDrive, leave < 0 ? T.flightPlan.k10 : ''), card: false },
+    { time: atAirport, kind: 'pass', title: outPort ? T.flightPlan.k9(outPort.code) : T.flightPlan.k8, sub: T.flightPlan.k7, card: true },
+    { time: takeoff, kind: 'plane', title: T.flightPlan.k6, sub: flights.departNo ? T.flightPlan.k5(flights.departNo) : outPort ? outPort.city : '', card: true },
   ]
   const depart: DeparturePlan = window
     ? {
         dayId: last.days[last.days.length - 1].id,
-        before: [{ time: checkout, kind: 'bag', title: `צ׳ק-אאוט · ${name}`, sub: 'משאירים את המזוודות בקבלה', card: true }],
-        after: [{ time: bags, kind: 'bag', title: 'איסוף המזוודות', sub: name, card: true }, ...tail],
+        before: [{ time: checkout, kind: 'bag', title: T.flightPlan.k2(name), sub: T.flightPlan.k4, card: true }],
+        after: [{ time: bags, kind: 'bag', title: T.flightPlan.k3, sub: name, card: true }, ...tail],
         window,
       }
     : {
         dayId: last.days[last.days.length - 1].id,
         before: [],
-        after: [{ time: checkout, kind: 'bag', title: `צ׳ק-אאוט · ${name}`, sub: 'ויוצאים לשדה', card: true }, ...tail],
+        after: [{ time: checkout, kind: 'bag', title: T.flightPlan.k2(name), sub: T.flightPlan.k1, card: true }, ...tail],
         window: null,
       }
   return { arrive, depart }

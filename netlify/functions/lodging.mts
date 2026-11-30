@@ -1,7 +1,8 @@
-import { lodgingNearby, parseNearby } from '../../server/places'
+import { lodgingNearby, parseNearby, setLang } from '../../server/places'
 
 /** GET /api/lodging?lat=&lng=&radius= – places to stay near a point, from Google Places (the key stays on the server) */
 export default async (req: Request) => {
+  setLang(new URL(req.url).searchParams.get('lang'))
   const key = process.env.GOOGLE_PLACES_KEY
   if (!key) return Response.json({ disabled: true }, { status: 503 })
   const q = parseNearby(new URL(req.url).searchParams)

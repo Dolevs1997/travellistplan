@@ -12,20 +12,21 @@ import { navigate, prefersReducedMotion } from '../router'
 import { useTrip } from '../state/TripStore'
 import { useTheme } from '../theme'
 import type { Day } from '../data/types'
+import { T } from '../i18n'
 
 const CATS: { id: ExploreCat; label: string; maps: string }[] = [
-  { id: 'top', label: 'מומלצים', maps: 'attractions' },
-  { id: 'sights', label: 'אטרקציות', maps: 'tourist attractions' },
-  { id: 'food', label: 'מסעדות', maps: 'restaurants' },
-  { id: 'cafes', label: 'בתי קפה', maps: 'cafes' },
-  { id: 'views', label: 'תצפיות', maps: 'viewpoints' },
-  { id: 'museums', label: 'מוזיאונים', maps: 'museums' },
-  { id: 'markets', label: 'שווקים', maps: 'markets' },
-  { id: 'nature', label: 'טבע', maps: 'parks' },
+  { id: 'top', label: T.Nearby.k44, maps: 'attractions' },
+  { id: 'sights', label: T.Nearby.k43, maps: 'tourist attractions' },
+  { id: 'food', label: T.Nearby.k42, maps: 'restaurants' },
+  { id: 'cafes', label: T.Nearby.k41, maps: 'cafes' },
+  { id: 'views', label: T.Nearby.k40, maps: 'viewpoints' },
+  { id: 'museums', label: T.Nearby.k39, maps: 'museums' },
+  { id: 'markets', label: T.Nearby.k38, maps: 'markets' },
+  { id: 'nature', label: T.Nearby.k37, maps: 'parks' },
 ]
 const RADIUS = 1000
 const isFood = (p: ExplorePlace) => p.types.some((t) => ['restaurant', 'cafe', 'coffee_shop', 'bakery', 'bar', 'food'].includes(t))
-const fmtDistance = (m: number) => (m < 950 ? `${Math.round(m / 10) * 10} מ׳` : `${(m / 1000).toFixed(1)} ק״מ`)
+const fmtDistance = (m: number) => (m < 950 ? T.Nearby.k36(Math.round(m / 10) * 10) : T.Nearby.k35((m / 1000).toFixed(1)))
 const dayPlace = (d: Day) => d.stops.find((s) => s.area)?.area.split(',')[0] || d.destination?.name || d.city
 
 type Where = { center: { lat: number; lng: number }; kind: 'day' | 'me' | 'map'; label?: string }
@@ -78,7 +79,7 @@ export default function Nearby() {
   }
 
   const locate = () => {
-    if (!('geolocation' in navigator)) return say('הדפדפן הזה לא תומך באיתור מיקום')
+    if (!('geolocation' in navigator)) return say(T.Nearby.k34)
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -86,13 +87,13 @@ export default function Nearby() {
         const here = { lat: pos.coords.latitude, lng: pos.coords.longitude }
         setMe(here)
         // Far from the trip (planning from home): stay on the day's area
-        if (distanceKm(here, city) > 50) return say(`אתם רחוקים מ${day.destination?.name ?? day.city} – מציגים את האזור של יום ${dayIndex + 1}`)
+        if (distanceKm(here, city) > 50) return say(T.Nearby.k33(day.destination?.name ?? day.city, dayIndex + 1))
         setWhere({ center: here, kind: 'me' })
         setMoved(null)
       },
       () => {
         setLocating(false)
-        say('לא קיבלנו את המיקום. אפשר לאשר גישה למיקום בהגדרות הדפדפן.')
+        say(T.Nearby.k32)
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     )
@@ -104,7 +105,7 @@ export default function Nearby() {
     .filter((r) => r.m <= RADIUS * 1.6)
     .sort((a, b) => a.m - b.m)
   const catInfo = CATS.find((c) => c.id === cat)!
-  const fromWhere = where.label ? `מ-${where.label}` : where.kind === 'me' ? 'ממך' : where.kind === 'day' ? `מהעצירות של יום ${dayIndex + 1}` : 'מהאזור במפה'
+  const fromWhere = where.label ? T.Nearby.k31(where.label) : where.kind === 'me' ? T.Nearby.k30 : where.kind === 'day' ? T.Nearby.k29(dayIndex + 1) : T.Nearby.k28
   const mapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(query || catInfo.maps)}/@${where.center.lat},${where.center.lng},15z`
 
   const open = (p: ExplorePlace, tripStop?: { stop: { id: string } }) => {
@@ -139,20 +140,20 @@ export default function Nearby() {
           >
             <Search size={18} className="shrink-0" aria-hidden="true" />
             <label className="sr-only" htmlFor="nearby-q">
-              חיפוש מקום
+              {T.Nearby.k27}
             </label>
             <input
               id="nearby-q"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="חיפוש מקום בסביבה"
+              placeholder={T.Nearby.k26}
               enterKeyHint="search"
               className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
             />
             {(q || query) && (
               <button
                 type="button"
-                aria-label="ניקוי החיפוש"
+                aria-label={T.Nearby.k25}
                 onClick={() => {
                   setQ('')
                   setQuery('')
@@ -164,7 +165,7 @@ export default function Nearby() {
             )}
           </form>
           {!query && (
-            <div role="group" aria-label="קטגוריה" className="no-scrollbar pointer-events-auto -mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1">
+            <div role="group" aria-label={T.Nearby.k24} className="no-scrollbar pointer-events-auto -mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1">
               {dayVisits.map((p) => (
                 <button
                   key={p.visit.id}
@@ -210,7 +211,7 @@ export default function Nearby() {
             className="absolute bottom-10 left-1/2 z-10 flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[13px] font-semibold text-accent shadow-[var(--float-shadow)]"
           >
             <RefreshCw size={14} aria-hidden="true" />
-            חיפוש באזור הזה
+            {T.Nearby.k23}
           </button>
         )}
 
@@ -218,7 +219,7 @@ export default function Nearby() {
           type="button"
           onClick={locate}
           disabled={locating}
-          aria-label="המיקום שלי"
+          aria-label={T.Nearby.k22}
           className="absolute bottom-10 z-10 flex size-11 items-center justify-center rounded-full bg-surface text-accent shadow-[var(--float-shadow)] disabled:opacity-60"
           style={{ insetInlineEnd: 14 }}
         >
@@ -228,30 +229,30 @@ export default function Nearby() {
         <div aria-hidden="true" className="absolute bottom-10 z-10 flex items-center gap-2.5 rounded-full bg-surface/94 px-3 py-1.5 text-[11px] shadow" style={{ insetInlineStart: 14 }}>
           <span className="flex items-center gap-1">
             <span className="size-2.5 rounded-full bg-accent" />
-            בטיול
+            {T.Nearby.k21}
           </span>
           <span className="flex items-center gap-1">
             <span className="size-2.5 rounded-full bg-[#E07B1A]" />
-            מומלץ
+            {T.Nearby.k20}
           </span>
           {me && (
             <span className="flex items-center gap-1">
               <span className="size-2.5 rounded-full bg-[#2B6CB0]" />
-              אתם כאן
+              {T.Nearby.k19}
             </span>
           )}
         </div>
       </div>
 
-      <section aria-label={query ? 'תוצאות חיפוש' : `${catInfo.label} בסביבה`} className="relative -mt-7 flex flex-1 flex-col gap-2.5 rounded-t-sheet bg-bg px-4 pt-2 pb-6 shadow-[var(--sheet-shadow)]">
+      <section aria-label={query ? T.Nearby.k18 : T.Nearby.k15(catInfo.label)} className="relative -mt-7 flex flex-1 flex-col gap-2.5 rounded-t-sheet bg-bg px-4 pt-2 pb-6 shadow-[var(--sheet-shadow)]">
         <div className="flex h-5 items-center justify-center" aria-hidden="true">
           <span className="h-[5px] w-10 rounded-full bg-handle" />
         </div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h1 className="text-[19px] font-bold">{query ? `"${query}" בסביבה` : cat === 'top' ? 'מומלץ בסביבה' : `${catInfo.label} בסביבה`}</h1>
+            <h1 className="text-[19px] font-bold">{query ? T.Nearby.k17(query) : cat === 'top' ? T.Nearby.k16 : T.Nearby.k15(catInfo.label)}</h1>
             <span className="truncate text-xs text-muted">
-              עד 1 ק״מ {fromWhere} · {dayPlace(day)}
+              {T.Nearby.k14} {fromWhere} · {dayPlace(day)}
             </span>
           </div>
           <a
@@ -260,21 +261,21 @@ export default function Nearby() {
             rel="noopener noreferrer"
             className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3 text-[13px] font-semibold text-on-accent"
           >
-            הכל בגוגל מפות
+            {T.Nearby.k13}
             <ExternalLink size={13} aria-hidden="true" />
           </a>
         </div>
 
         {!exploreAvailable() ? (
-          <p className="rounded-card bg-raised p-4 text-sm text-muted">ההמלצות דורשות חיבור ל-Google Places, שלא מוגדר כאן.</p>
+          <p className="rounded-card bg-raised p-4 text-sm text-muted">{T.Nearby.k12}</p>
         ) : places === null ? (
           <p role="status" className="py-6 text-center text-sm text-muted">
-            מחפשים בסביבה…
+            {T.Nearby.k11}
           </p>
         ) : failed ? (
-          <p className="py-6 text-center text-sm text-muted">לא הצלחנו לטעון מקומות כרגע. נסו שוב בעוד רגע.</p>
+          <p className="py-6 text-center text-sm text-muted">{T.Nearby.k10}</p>
         ) : list.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">לא מצאנו מקומות כאלה עד 1 ק״מ מכאן.</p>
+          <p className="py-6 text-center text-sm text-muted">{T.Nearby.k9}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {list.map(({ p, m, trip: t }) => (
@@ -290,7 +291,7 @@ export default function Nearby() {
             ))}
           </ul>
         )}
-        {list.length > 0 && <p className="text-center text-[11px] text-muted">דירוגים ותמונות: Google</p>}
+        {list.length > 0 && <p className="text-center text-[11px] text-muted">{T.Nearby.k8}</p>}
       </section>
 
       {toast && (
@@ -308,7 +309,7 @@ export default function Nearby() {
           onAdd={(d, start, minutes) => {
             const isNext = start === nextSlot(d, adding).start
             dispatch({ type: 'addPlace', dayId: d.id, place: toPlaceInfo(adding, query ? undefined : cat), minutes, ...(isNext ? {} : { start: fromMin(start) }) })
-            say(`${adding.name} נוסף ליום ${trip.days.indexOf(d) + 1} · ${fromMin(start)}`)
+            say(T.Nearby.k7(adding.name, trip.days.indexOf(d) + 1, fromMin(start)))
             setAdding(null)
           }}
           onClose={() => setAdding(null)}
@@ -361,9 +362,9 @@ function NearbyRow({
           <span className="truncate text-xs text-muted">
             {meta}
             {inTrip ? (
-              <b className="text-accent"> · בטיול שלך</b>
+              <b className="text-accent"> {T.Nearby.k6}</b>
             ) : (p.rating ?? 0) >= 4.5 ? (
-              <b className="text-[#B4560A]"> · מומלץ</b>
+              <b className="text-[#B4560A]"> {T.Nearby.k5}</b>
             ) : null}
           </span>
           {p.rating ? (
@@ -376,13 +377,13 @@ function NearbyRow({
         </span>
       </button>
       {inTrip ? (
-        <span aria-label="כבר בטיול" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
+        <span aria-label={T.Nearby.k4} className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
           <Check size={18} aria-hidden="true" />
         </span>
       ) : (
         <button
           type="button"
-          aria-label={`הוספת ${p.name} לטיול`}
+          aria-label={T.Nearby.k3(p.name)}
           onClick={onAdd}
           className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-accent text-accent hover:bg-accent/8"
         >
@@ -488,7 +489,7 @@ function NearbyMap({
     stops.forEach((s, i) => {
       const el = document.createElement('a')
       el.href = `#/place/${s.id}`
-      el.setAttribute('aria-label', `עצירה ${i + 1}: ${s.name}`)
+      el.setAttribute('aria-label', T.Nearby.k2(i + 1, s.name))
       el.className = 'flex size-8 items-center justify-center rounded-full border-2 border-white bg-accent text-[13px] font-bold text-white shadow-md'
       el.textContent = String(i + 1)
       add(el, s, 3)
@@ -522,5 +523,5 @@ function NearbyMap({
     }
   }, [stops, places, selected, me, onSelect, theme])
 
-  return <div ref={ref} className="h-full w-full bg-map-bg" aria-label="מפת הסביבה" role="region" />
+  return <div ref={ref} className="h-full w-full bg-map-bg" aria-label={T.Nearby.k1} role="region" />
 }

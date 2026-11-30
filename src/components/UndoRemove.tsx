@@ -5,6 +5,7 @@ import { estimateTransit } from '../data/helpers'
 import type { Day, Stop } from '../data/types'
 import { useTrip } from '../state/TripStore'
 import { cx } from './ui'
+import { T } from '../i18n'
 
 const UNDO_MS = 6000
 
@@ -58,11 +59,11 @@ export function useRemoveWithUndo(position: 'top' | 'bottom' = 'bottom') {
       {pending && (
         <div className="pointer-events-auto flex min-h-12 w-full items-center gap-3 rounded-2xl bg-text px-4 py-2 text-[14px] text-bg shadow-[var(--float-shadow)]">
           <span className="min-w-0 flex-1 truncate" dir="auto">
-            {pending.name} הוסר מהלו״ז
+            {pending.name} {T.UndoRemove.k2}
           </span>
           <button type="button" onClick={undo} className="flex h-10 shrink-0 items-center gap-1.5 rounded-tile border border-current/30 px-3 font-semibold underline-offset-2 hover:underline">
             <RotateCcw size={16} aria-hidden="true" />
-            ביטול
+            {T.UndoRemove.k1}
           </button>
         </div>
       )}

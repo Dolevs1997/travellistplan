@@ -12,6 +12,7 @@ import { KIND_LABEL, placeDetails, type PlaceDetails } from '../data/places'
 import type { Stop } from '../data/types'
 import { href, navigate } from '../router'
 import { useTrip } from '../state/TripStore'
+import { T } from '../i18n'
 
 /**
  * Any place picked on the map (not in the trip yet): photos, rating and reviews, hours on your day,
@@ -49,16 +50,16 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
   if (google === null)
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 px-5 pt-16 text-center">
-        <p className="text-muted">לא הצלחנו לטעון את המקום כרגע.</p>
+        <p className="text-muted">{T.Spot.k17}</p>
         <button type="button" onClick={back} className="h-11 rounded-tile bg-accent px-5 font-semibold text-on-accent">
-          חזרה
+          {T.Spot.k16}
         </button>
       </div>
     )
   if (!google)
     return (
       <p role="status" className="p-10 text-center text-sm text-muted">
-        טוענים את המקום…
+        {T.Spot.k15}
       </p>
     )
 
@@ -90,17 +91,17 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
           <span className="text-sm">
             {hours ? (
               <>
-                שעות ב{shortDate(day.date)} (יום {trip.days.indexOf(day) + 1}): <bdi>{hours}</bdi>
+                {T.Spot.k14}{shortDate(day.date)} {T.Spot.k13} {trip.days.indexOf(day) + 1}): <bdi>{hours}</bdi>
               </>
             ) : (
-              <span className="text-muted">שעות הפתיחה לא ידועות</span>
+              <span className="text-muted">{T.Spot.k12}</span>
             )}
           </span>
         )}
       </header>
 
       <div className="flex gap-2 px-4 pt-3.5">
-        <Action href={directionsUrl(google)} icon={<Navigation size={20} />} label="ניווט" external />
+        <Action href={directionsUrl(google)} icon={<Navigation size={20} />} label={T.Spot.k11} external />
         {ticketed && (
           <button
             type="button"
@@ -108,17 +109,17 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
             className="flex h-[62px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[14px] border border-border bg-surface text-xs font-medium"
           >
             <Ticket size={20} className="text-accent" aria-hidden="true" />
-            כרטיסים
+            {T.Spot.k10}
           </button>
         )}
-        {google.website && <Action href={google.website} icon={<Globe size={20} />} label="אתר" external />}
-        {google.phone && <Action href={`tel:${google.phone.replace(/\s/g, '')}`} icon={<Phone size={20} />} label="התקשרו" />}
+        {google.website && <Action href={google.website} icon={<Globe size={20} />} label={T.Spot.k9} external />}
+        {google.phone && <Action href={`tel:${google.phone.replace(/\s/g, '')}`} icon={<Phone size={20} />} label={T.Spot.k8} />}
       </div>
 
       <PlaceSections google={google} wiki={wiki} ticketsRef={tickets} tickets={ticketed ? { name: google.name, city, website: google.website } : undefined} />
 
-      <section aria-label="מיקום" className="flex flex-col gap-2.5 px-4 pt-5">
-        <h2 className="text-[17px] font-bold">מיקום</h2>
+      <section aria-label={T.Spot.k7} className="flex flex-col gap-2.5 px-4 pt-5">
+        <h2 className="text-[17px] font-bold">{T.Spot.k6}</h2>
         <div className="h-44 overflow-hidden rounded-2xl border border-border">
           <PlaceMap lat={google.lat} lng={google.lng} />
         </div>
@@ -131,7 +132,7 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
       </section>
 
       <p className="px-4 pt-5 text-center text-[11px] text-muted">
-        תמונות, דירוגים וביקורות: Google{wiki?.summary && !google.summary ? ' · מידע: ויקיפדיה' : ''}
+        {T.Spot.k5}{wiki?.summary && !google.summary ? T.Spot.k4 : ''}
       </p>
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[560px] border-t border-border bg-bg px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
@@ -141,7 +142,7 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-accent text-base font-semibold text-accent"
           >
             <Check size={18} aria-hidden="true" />
-            בטיול: יום {inTrip.dayIndex + 1} · {inTrip.stop.start}
+            {T.Spot.k3} {inTrip.dayIndex + 1} · {inTrip.stop.start}
           </a>
         ) : added ? (
           <p role="status" className="flex h-[52px] items-center justify-center gap-2 rounded-2xl bg-accent/10 text-[15px] font-semibold text-accent">
@@ -155,7 +156,7 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-accent text-base font-semibold text-on-accent"
           >
             <Plus size={18} aria-hidden="true" />
-            הוספה לטיול
+            {T.Spot.k2}
           </button>
         )}
       </div>
@@ -169,7 +170,7 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
           onAdd={(d, start, minutes) => {
             const isNext = start === nextSlot(d, place).start
             dispatch({ type: 'addPlace', dayId: d.id, place: toPlaceInfo(place), minutes, ...(isNext ? {} : { start: fromMin(start) }) })
-            setAdded(`נוסף ליום ${trip.days.indexOf(d) + 1} · ${fromMin(start)}`)
+            setAdded(T.Spot.k1(trip.days.indexOf(d) + 1, fromMin(start)))
             setAdding(false)
           }}
           onClose={() => setAdding(false)}

@@ -7,6 +7,7 @@ import { tripLegs } from '../data/helpers'
 import { PACE_LABEL } from '../data/brief'
 import { navigate } from '../router'
 import { useTrip } from '../state/TripStore'
+import { T } from '../i18n'
 
 /** Trips being built right now (the screen may mount twice, or be left and opened again) */
 const running = new Set<string>()
@@ -62,16 +63,16 @@ export default function AutoBuild() {
 
   const steps: { title: string; sub: string; done: boolean; active?: boolean }[] = [
     {
-      title: 'תיאום לטיסות',
-      sub: [plan.arrive?.startAt != null ? `יום 1 מתחיל ב-${clockOf(plan.arrive.startAt)}` : 'יום 1: נחיתה ולינה', plan.depart ? `יום ${lastDay} נגמר ב-${clockOf(plan.depart.after[0].time)}` : ''].filter(Boolean).join(', '),
+      title: T.AutoBuild.k27,
+      sub: [plan.arrive?.startAt != null ? T.AutoBuild.k26(clockOf(plan.arrive.startAt)) : T.AutoBuild.k25, plan.depart ? T.AutoBuild.k24(lastDay, clockOf(plan.depart.after[0].time)) : ''].filter(Boolean).join(', '),
       done: true,
     },
-    { title: 'לינה', sub: stayText || (placesDone ? 'במרכז העיר' : 'בוחרים אזור קרוב למקומות הכי מומלצים'), done: placesDone },
+    { title: T.AutoBuild.k23, sub: stayText || (placesDone ? T.AutoBuild.k22 : T.AutoBuild.k21), done: placesDone },
     ...(legs.length > 1
-      ? [{ title: legs.length === 2 ? `מעבר מ${legs[0].destination.name} ל${legs[1].destination.name}` : `מעברים בין ${legs.length} ערים`, sub: 'בבוקר, והמקומות של אותו יום מתחילים אחר הצהריים', done: true }]
+      ? [{ title: legs.length === 2 ? T.AutoBuild.k20(legs[0].destination.name, legs[1].destination.name) : T.AutoBuild.k19(legs.length), sub: T.AutoBuild.k18, done: true }]
       : []),
-    { title: 'מקומות לכל יום', sub: placesDone ? `לפי קצב ${PACE_LABEL[brief.pace]}` : `עיר ${Math.min(legsDone + 1, legs.length)} מתוך ${legs.length} · לפי הקצב ותחומי העניין`, done: placesDone, active: !placesDone },
-    { title: 'מסעדות לארוחות', sub: 'ליד המקומות של כל יום', done: placesDone },
+    { title: T.AutoBuild.k17, sub: placesDone ? T.AutoBuild.k16(PACE_LABEL[brief.pace]) : T.AutoBuild.k15(Math.min(legsDone + 1, legs.length), legs.length), done: placesDone, active: !placesDone },
+    { title: T.AutoBuild.k14, sub: T.AutoBuild.k13, done: placesDone },
   ]
 
   return (
@@ -80,18 +81,18 @@ export default function AutoBuild() {
         <Sparkles size={30} />
       </span>
       <div className="flex flex-col gap-1 text-center">
-        <h1 className="text-2xl font-bold">{phase === 'failed' ? 'הטיול נוצר, בלי מקומות מומלצים' : phase === 'done' ? 'הטיול מוכן' : 'בונים את הטיול'}</h1>
+        <h1 className="text-2xl font-bold">{phase === 'failed' ? T.AutoBuild.k12 : phase === 'done' ? T.AutoBuild.k11 : T.AutoBuild.k10}</h1>
         <p className="text-sm text-muted">
-          {trip.days.length} ימים · {legs.map((l) => l.destination.name).join(' ו')} · קצב {PACE_LABEL[brief.pace]}
+          {trip.days.length} {T.AutoBuild.k9} {legs.map((l) => l.destination.name).join(T.AutoBuild.k8)} {T.AutoBuild.k7} {PACE_LABEL[brief.pace]}
         </p>
       </div>
       {phase === 'failed' ? (
         <div className="flex flex-col gap-3">
           <p role="alert" className="rounded-card bg-raised p-3 text-sm leading-relaxed">
-            לא הצלחנו להביא המלצות כרגע, אז הימים ריקים. שעות הנחיתה, הלינה והטיסה הביתה כבר בלו״ז, ואפשר להוסיף מקומות לכל יום.
+            {T.AutoBuild.k6}
           </p>
           <button type="button" onClick={() => navigate('/days')} className="h-[52px] rounded-2xl bg-accent text-base font-semibold text-on-accent">
-            ללו״ז של כל הימים
+            {T.AutoBuild.k5}
           </button>
         </div>
       ) : (
@@ -100,12 +101,12 @@ export default function AutoBuild() {
             <li key={s.title} className={cx('flex min-h-[54px] items-center gap-3 rounded-[14px] bg-surface px-3 py-2', s.active ? 'border-2 border-accent' : 'border border-border', !s.done && !s.active && 'opacity-60')}>
               {s.done ? (
                 <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
-                  <Check size={14} strokeWidth={3} aria-label="הושלם" />
+                  <Check size={14} strokeWidth={3} aria-label={T.AutoBuild.k4} />
                 </span>
               ) : s.active ? (
-                <span className="size-[26px] shrink-0 animate-spin rounded-full border-[3px] border-accent/25 border-t-accent motion-reduce:animate-none" aria-label="בעבודה" />
+                <span className="size-[26px] shrink-0 animate-spin rounded-full border-[3px] border-accent/25 border-t-accent motion-reduce:animate-none" aria-label={T.AutoBuild.k3} />
               ) : (
-                <span className="size-[26px] shrink-0 rounded-full border-[1.5px] border-border-strong" aria-label="ממתין" />
+                <span className="size-[26px] shrink-0 rounded-full border-[1.5px] border-border-strong" aria-label={T.AutoBuild.k2} />
               )}
               <span className="flex min-w-0 flex-col gap-px">
                 <b className="text-sm">{s.title}</b>
@@ -115,7 +116,7 @@ export default function AutoBuild() {
           ))}
         </ol>
       )}
-      <p className="text-center text-[13px] text-muted">אחר כך אפשר לשנות הכול: שעות, מקומות ולינה.</p>
+      <p className="text-center text-[13px] text-muted">{T.AutoBuild.k1}</p>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { hoursOn } from '../data/explore'
 import { durationLabel, fromMin, parseClock, stopDuration, timeRange, toMin } from '../data/helpers'
 import type { Day, Stop } from '../data/types'
 import { cx } from './ui'
+import { T } from '../i18n'
 
 const LAST_START = 23 * 60 + 45
 const MAX_LENGTH = 12 * 60
@@ -52,28 +53,28 @@ export default function StopTimeSheet({ stop, day, number, onSave, onClose }: { 
   const stepper = 'flex h-11 min-w-[66px] items-center justify-center rounded-[10px] bg-raised text-sm font-semibold'
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button type="button" aria-label="סגירה" onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
-      <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`שינוי השעה של ${stop.name}`} className="relative flex max-h-[94vh] w-full max-w-[560px] flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-bg p-4 pb-[max(16px,env(safe-area-inset-bottom))] outline-none">
+      <button type="button" aria-label={T.StopTimeSheet.k21} onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
+      <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={T.StopTimeSheet.k24(stop.name)} className="relative flex max-h-[94vh] w-full max-w-[560px] flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-bg p-4 pb-[max(16px,env(safe-area-inset-bottom))] outline-none">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 className="truncate text-xl font-bold">
               <bdi>{stop.name}</bdi>
             </h2>
             <span className="text-[13px] text-muted">
-              יום {number} · עכשיו {timeRange(stop.start, stop.end)}
+              {T.StopTimeSheet.k23} {number} {T.StopTimeSheet.k22} {timeRange(stop.start, stop.end)}
             </span>
           </div>
-          <button type="button" aria-label="סגירה" onClick={onClose} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-raised">
+          <button type="button" aria-label={T.StopTimeSheet.k21} onClick={onClose} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-raised">
             <X size={15} aria-hidden="true" />
           </button>
         </div>
 
         <div className="flex flex-col gap-1">
           <label htmlFor="stop-start" className="text-[13px] font-semibold text-muted">
-            שעת התחלה
+            {T.StopTimeSheet.k20}
           </label>
           <div className="flex items-center justify-between gap-1 rounded-[14px] border border-border-strong bg-surface p-1.5 focus-within:border-accent">
-            <button type="button" aria-label="15 דקות מוקדם יותר" onClick={() => stepStart(-15)} className={stepper}>
+            <button type="button" aria-label={T.StopTimeSheet.k19} onClick={() => stepStart(-15)} className={stepper}>
               −15
             </button>
             <input
@@ -88,22 +89,22 @@ export default function StopTimeSheet({ stop, day, number, onSave, onClose }: { 
               onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
               className="w-[120px] min-w-0 bg-transparent text-center text-[30px] font-bold tracking-wide outline-none"
             />
-            <button type="button" aria-label="15 דקות מאוחר יותר" onClick={() => stepStart(15)} className={stepper}>
+            <button type="button" aria-label={T.StopTimeSheet.k18} onClick={() => stepStart(15)} className={stepper}>
               +15
             </button>
           </div>
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] font-semibold text-muted">כמה זמן</span>
+          <span className="text-[13px] font-semibold text-muted">{T.StopTimeSheet.k17}</span>
           <div className="flex items-center justify-between gap-1 rounded-[14px] border border-border-strong bg-surface p-1.5">
-            <button type="button" aria-label="פחות זמן" onClick={() => setMinutes((m) => Math.max(15, m - 15))} className={stepper}>
+            <button type="button" aria-label={T.StopTimeSheet.k16} onClick={() => setMinutes((m) => Math.max(15, m - 15))} className={stepper}>
               −15
             </button>
             <b className="text-base" aria-live="polite">
               {durationLabel(minutes)}
             </b>
-            <button type="button" aria-label="יותר זמן" onClick={() => setMinutes((m) => Math.min(MAX_LENGTH, m + 15))} className={stepper}>
+            <button type="button" aria-label={T.StopTimeSheet.k15} onClick={() => setMinutes((m) => Math.min(MAX_LENGTH, m + 15))} className={stepper}>
               +15
             </button>
           </div>
@@ -113,7 +114,7 @@ export default function StopTimeSheet({ stop, day, number, onSave, onClose }: { 
           <p className="flex items-center gap-2 rounded-[14px] bg-accent-2/10 px-3 py-2.5 text-[13px] font-semibold text-accent-2">
             <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
             <span>
-              המקום לא פתוח בכל הזמן הזה · <bdi dir="ltr">{hours}</bdi>
+              {T.StopTimeSheet.k14} <bdi dir="ltr">{hours}</bdi>
             </span>
           </p>
         )}
@@ -121,7 +122,7 @@ export default function StopTimeSheet({ stop, day, number, onSave, onClose }: { 
         {result.tooLate ? (
           <p role="alert" className="flex items-center gap-2 rounded-[14px] bg-accent-2/10 px-3 py-2.5 text-[13px] font-semibold text-accent-2">
             <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
-            בשעה הזו היום גולש אחרי חצות. בחרו שעה מוקדמת יותר או זמן קצר יותר.
+            {T.StopTimeSheet.k13}
           </p>
         ) : hasClash ? (
           <>
@@ -129,8 +130,8 @@ export default function StopTimeSheet({ stop, day, number, onSave, onClose }: { 
               <span className="flex items-center gap-2 text-[13px] font-bold text-accent-2">
                 <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
                 <span className="min-w-0 truncate">
-                  חופף ל<bdi>{moving.overlaps[0].name}</bdi>
-                  {shift ? '. כך היום ייראה:' : ''}
+                  {T.StopTimeSheet.k12}<bdi>{moving.overlaps[0].name}</bdi>
+                  {shift ? T.StopTimeSheet.k11 : ''}
                 </span>
               </span>
               {shift &&
@@ -142,12 +143,12 @@ export default function StopTimeSheet({ stop, day, number, onSave, onClose }: { 
                     </span>
                   </span>
                 ))}
-              {moving.stuck.length > 0 && <span className="text-xs text-muted">ביקור של כמה שעות לא זז אוטומטית.</span>}
+              {moving.stuck.length > 0 && <span className="text-xs text-muted">{T.StopTimeSheet.k10}</span>}
             </div>
-            <div role="radiogroup" aria-label="מה לעשות עם החפיפה" className="flex flex-col gap-1.5">
+            <div role="radiogroup" aria-label={T.StopTimeSheet.k9} className="flex flex-col gap-1.5">
               {[
-                { on: true, label: 'להזיז את מה שאחרי' },
-                { on: false, label: 'להשאיר את השאר במקום, עם חפיפה' },
+                { on: true, label: T.StopTimeSheet.k8 },
+                { on: false, label: T.StopTimeSheet.k7 },
               ].map((o) => (
                 <button
                   key={String(o.on)}
@@ -169,19 +170,19 @@ export default function StopTimeSheet({ stop, day, number, onSave, onClose }: { 
               <span className="flex items-center gap-2">
                 <Check size={16} className="shrink-0" aria-hidden="true" />
                 <span>
-                  פתוח בשעה הזו · <bdi dir="ltr">{hours}</bdi>
+                  {T.StopTimeSheet.k6} <bdi dir="ltr">{hours}</bdi>
                 </span>
               </span>
             )}
             <span className="flex items-center gap-2">
               <Check size={16} className="shrink-0" aria-hidden="true" />
-              לא חופף. שאר היום נשאר במקום
+              {T.StopTimeSheet.k5}
             </span>
           </div>
         )}
 
         <button type="button" disabled={result.tooLate} onClick={save} className="h-[52px] w-full shrink-0 rounded-2xl bg-accent px-2 text-[15px] font-semibold text-on-accent disabled:opacity-40">
-          {result.tooLate ? 'שמירה' : hasClash && shift && count > 0 ? (count === 1 ? 'שמירה והזזת מקום אחד' : `שמירה והזזת ${count} מקומות`) : <>שמירה · {timeRange(fromMin(start), fromMin(end))}</>}
+          {result.tooLate ? T.StopTimeSheet.k4 : hasClash && shift && count > 0 ? (count === 1 ? T.StopTimeSheet.k3 : T.StopTimeSheet.k2(count)) : <>{T.StopTimeSheet.k1} {timeRange(fromMin(start), fromMin(end))}</>}
         </button>
       </section>
     </div>

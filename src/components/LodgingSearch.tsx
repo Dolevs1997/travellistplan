@@ -4,6 +4,7 @@ import { IconButton, cx } from './ui'
 import { distanceKm } from '../data/helpers'
 import { kindOf, newSession, pointTarget, resolveTarget, searchAvailable, suggest, type PlaceKindLabel, type Suggestion, type Target } from '../data/placeSearch'
 import type { Day } from '../data/types'
+import { T } from '../i18n'
 
 const ICONS: Record<PlaceKindLabel['icon'], { Icon: typeof MapPin; tone: string }> = {
   street: { Icon: Route, tone: 'bg-accent/12 text-accent' },
@@ -80,13 +81,13 @@ export default function LodgingSearch({
       if (stops.length >= 2 && !query) {
         const mid = { lat: stops.reduce((a, s) => a + s.lat, 0) / stops.length, lng: stops.reduce((a, s) => a + s.lng, 0) / stops.length }
         const spread = Math.max(...stops.map((s) => distanceKm(s, mid))) * 1000
-        const areas = [...new Set(stops.map((s) => s.area).filter(Boolean))].slice(0, 2).join(' ו')
-        const label = `ליד העצירות של יום ${i + 1}`
-        out.push({ id: `day-${d.id}`, label, sub: `${areas ? `${areas} · ` : ''}${stops.length} עצירות`, target: pointTarget(label, areas || `יום ${i + 1}`, mid, Math.min(900, spread * 0.6)) })
+        const areas = [...new Set(stops.map((s) => s.area).filter(Boolean))].slice(0, 2).join(T.LodgingSearch.k22)
+        const label = T.LodgingSearch.k21(i + 1)
+        out.push({ id: `day-${d.id}`, label, sub: T.LodgingSearch.k20(areas ? `${areas} · ` : '', stops.length), target: pointTarget(label, areas || T.LodgingSearch.k19(i + 1), mid, Math.min(900, spread * 0.6)) })
       }
       for (const s of stops) {
         if (query ? !s.name.toLowerCase().includes(lower) && !s.area.toLowerCase().includes(lower) : out.length >= 5) continue
-        out.push({ id: `stop-${s.id}`, label: s.name, sub: `עצירה ביום ${i + 1}${s.area ? ` · ${s.area}` : ''}`, target: pointTarget(s.name, `עצירה ביום ${i + 1}`, s) })
+        out.push({ id: `stop-${s.id}`, label: s.name, sub: T.LodgingSearch.k18(i + 1, s.area ? ` · ${s.area}` : ''), target: pointTarget(s.name, T.LodgingSearch.k17(i + 1), s) })
       }
     })
     return out.slice(0, query ? 6 : 5)
@@ -104,26 +105,26 @@ export default function LodgingSearch({
 
   const noGoogleMatch = results !== null && results.length === 0 && !loading && !failed
   return (
-    <div role="dialog" aria-modal="true" aria-label={`חיפוש אזור ללינה ב${city}`} className="fixed inset-0 z-50 overflow-y-auto bg-bg">
+    <div role="dialog" aria-modal="true" aria-label={T.LodgingSearch.k16(city)} className="fixed inset-0 z-50 overflow-y-auto bg-bg">
       <div className="mx-auto flex min-h-full max-w-[560px] flex-col gap-3 px-3.5 pt-3.5 pb-6">
         <div className="flex items-center gap-2">
-          <IconButton label="סגירה" onClick={onClose} variant="surface" className="!border-0">
+          <IconButton label={T.LodgingSearch.k15} onClick={onClose} variant="surface" className="!border-0">
             <ArrowRight size={20} aria-hidden="true" />
           </IconButton>
           <label className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-2xl border-2 border-accent bg-surface px-3.5 shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-accent)_12%,transparent)]">
             <Search size={18} className="shrink-0 text-accent" aria-hidden="true" />
-            <span className="sr-only">רחוב, שכונה, תחנה או אטרקציה</span>
+            <span className="sr-only">{T.LodgingSearch.k14}</span>
             <input
               ref={input}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="רחוב, שדרה, שכונה או תחנה"
+              placeholder={T.LodgingSearch.k13}
               className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
               enterKeyHint="search"
               autoComplete="off"
             />
             {q && (
-              <button type="button" aria-label="ניקוי" onClick={() => (setQ(''), input.current?.focus())} className="flex size-7 shrink-0 items-center justify-center rounded-full bg-raised text-muted">
+              <button type="button" aria-label={T.LodgingSearch.k12} onClick={() => (setQ(''), input.current?.focus())} className="flex size-7 shrink-0 items-center justify-center rounded-full bg-raised text-muted">
                 <X size={14} aria-hidden="true" />
               </button>
             )}
@@ -131,11 +132,11 @@ export default function LodgingSearch({
         </div>
 
         {query.length >= 2 && (
-          <section aria-label="תוצאות" className="flex flex-col">
-            <h2 className="mx-1 mt-1 mb-0.5 text-xs font-semibold text-muted">תוצאות ב{city}</h2>
+          <section aria-label={T.LodgingSearch.k11} className="flex flex-col">
+            <h2 className="mx-1 mt-1 mb-0.5 text-xs font-semibold text-muted">{T.LodgingSearch.k10}{city}</h2>
             {loading && results === null && (
               <p role="status" className="px-1 py-3 text-sm text-muted">
-                מחפשים…
+                {T.LodgingSearch.k9}
               </p>
             )}
             {(results ?? []).map((s) => {
@@ -159,23 +160,23 @@ export default function LodgingSearch({
                       {s.secondary ? ` · ${s.secondary.split(',')[0]}` : ''}
                     </span>
                   </span>
-                  {picking === s.id && <span className="text-xs text-muted">טוענים…</span>}
+                  {picking === s.id && <span className="text-xs text-muted">{T.LodgingSearch.k8}</span>}
                 </button>
               )
             })}
-            {failed && <p className="px-1 py-2 text-sm text-muted">החיפוש לא הצליח כרגע. נסו שוב בעוד רגע.</p>}
+            {failed && <p className="px-1 py-2 text-sm text-muted">{T.LodgingSearch.k7}</p>}
             {noGoogleMatch && (
               <p className="px-1 py-2 text-sm text-muted">
-                {HEBREW.test(query) ? 'לא מצאנו בעברית. שמות רחובות ושכונות בחו״ל מוצאים באותיות לטיניות – למשל Liberdade או Alfama.' : `לא מצאנו את "${query}" ב${city}.`}
+                {HEBREW.test(query) ? T.LodgingSearch.k6 : T.LodgingSearch.k5(query, city)}
               </p>
             )}
           </section>
         )}
 
         {fromTrip.length > 0 && (
-          <section aria-label="מהטיול שלכם" className="flex flex-col">
+          <section aria-label={T.LodgingSearch.k4} className="flex flex-col">
             {query.length >= 2 && <div className="mx-1 my-2 h-px bg-border" />}
-            <h2 className="mx-1 mt-1 mb-0.5 text-xs font-semibold text-muted">מהטיול שלכם</h2>
+            <h2 className="mx-1 mt-1 mb-0.5 text-xs font-semibold text-muted">{T.LodgingSearch.k3}</h2>
             {fromTrip.map((t) => (
               <button key={t.id} type="button" onClick={() => onPick(t.target)} className="flex items-center gap-3 rounded-xl px-1 py-2.5 text-start hover:bg-raised">
                 <span className={cx('flex size-[38px] shrink-0 items-center justify-center rounded-xl', t.id.startsWith('day') ? 'bg-text text-bg' : 'border-2 border-accent text-accent')}>
@@ -193,8 +194,8 @@ export default function LodgingSearch({
         <p className="mt-auto flex items-start gap-2 rounded-card bg-raised px-3.5 py-3 text-xs leading-relaxed text-muted">
           <Info size={16} className="mt-px shrink-0" aria-hidden="true" />
           {searchAvailable()
-            ? 'חפשו רחוב, שדרה, שכונה, תחנה או אטרקציה – נראה את מקומות הלינה במרחק הליכה ממנו. בחו״ל כדאי להקליד את השם באותיות לטיניות.'
-            : 'חיפוש רחובות דורש חיבור ל-Google Places, שלא מוגדר כאן. אפשר לבחור עצירה מהטיול.'}
+            ? T.LodgingSearch.k2
+            : T.LodgingSearch.k1}
         </p>
       </div>
     </div>

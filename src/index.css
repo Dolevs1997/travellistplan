@@ -222,3 +222,8 @@
     animation-duration: 0ms !important;
   }
 }
+
+/* In English (left to right) the direction icons point the other way */
+[dir='ltr'] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left) {
+  transform: scaleX(-1);
+}

@@ -1,5 +1,6 @@
 import { distanceKm } from './helpers'
 import type { Stop } from './types'
+import { LANG, T } from '../i18n'
 
 /**
  * Places to stay around a point. Google Places (through our server, which holds the key) is the main
@@ -11,10 +12,10 @@ import type { Stop } from './types'
 export type LodgingKind = 'hotel' | 'guest' | 'hostel' | 'apartment'
 
 export const LODGING_LABEL: Record<LodgingKind, string> = {
-  hotel: 'מלון',
-  guest: 'גסטהאוס',
-  hostel: 'הוסטל',
-  apartment: 'דירה',
+  hotel: T.lodging.k4,
+  guest: T.lodging.k3,
+  hostel: T.lodging.k2,
+  apartment: T.lodging.k1,
 }
 
 export interface LodgingPlace {
@@ -105,7 +106,7 @@ export const googlePhoto = (name: string, width = 480) => `/api/photo?${new URLS
 /** Google Places: up to 20 places, most popular first. null when the server has no key (or no route) */
 async function fromGoogle(center: { lat: number; lng: number }, radiusM: number, signal?: AbortSignal): Promise<LodgingPlace[] | null> {
   if (googleOff) return null
-  const r = await fetch(`/api/lodging?${new URLSearchParams({ lat: center.lat.toFixed(5), lng: center.lng.toFixed(5), radius: String(Math.round(radiusM)) })}`, { signal })
+  const r = await fetch(`/api/lodging?${new URLSearchParams({ lat: center.lat.toFixed(5), lng: center.lng.toFixed(5), radius: String(Math.round(radiusM)) })}&lang=${LANG}`, { signal })
   if (r.status === 503 || r.status === 404) {
     googleOff = true
     return null
@@ -367,7 +368,7 @@ async function googleDetails(p: LodgingPlace): Promise<GoogleResult | null> {
   const cached = readGoogleCache()[p.id]
   if (cached) return cached
   if (googleOff) return null
-  const res = await fetch(`/api/place?${new URLSearchParams({ name: p.name, lat: String(p.lat), lng: String(p.lng) })}`)
+  const res = await fetch(`/api/place?${new URLSearchParams({ name: p.name, lat: String(p.lat), lng: String(p.lng) })}&lang=${LANG}`)
   if (res.status === 503 || res.status === 404) {
     googleOff = true // no key, or no server route (a static host)
     return null

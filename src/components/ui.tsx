@@ -26,6 +26,7 @@ import {
 import type { Day, StopKind, StopStatus, TransitMode } from '../data/types'
 import { dayChipLabel } from '../data/helpers'
 import { href } from '../router'
+import { T } from '../i18n'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 export { cx }
@@ -132,7 +133,7 @@ export function DayChips({
     <div
       ref={scroller}
       role="group"
-      aria-label="בחירת יום"
+      aria-label={T.ui.k8}
       className="no-scrollbar -mx-4 flex shrink-0 gap-2 overflow-x-auto px-4"
       data-vaul-no-drag
     >
@@ -165,7 +166,7 @@ export function StopNode({ status, n }: { status: StopStatus; n: number }) {
     return (
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
         <Check size={16} strokeWidth={3} aria-hidden="true" />
-        <span className="sr-only">הושלם</span>
+        <span className="sr-only">{T.ui.k7}</span>
       </span>
     )
   if (status === 'current')
@@ -182,18 +183,18 @@ export function StopNode({ status, n }: { status: StopStatus; n: number }) {
 }
 
 const NAV = [
-  { id: 'home', label: 'בית', to: '/', icon: House },
+  { id: 'home', label: T.ui.k6, to: '/', icon: House },
   // "What's around": recommendations near you or today's stops (the route map is under the schedule)
-  { id: 'map', label: 'מפה', to: '/nearby', icon: MapIcon },
-  { id: 'schedule', label: 'לו״ז', to: '/trip/schedule', icon: CalendarDays },
-  { id: 'budget', label: 'תקציב', to: '/budget', icon: Wallet },
-  { id: 'profile', label: 'פרופיל', to: '/profile', icon: User },
+  { id: 'map', label: T.ui.k5, to: '/nearby', icon: MapIcon },
+  { id: 'schedule', label: T.ui.k4, to: '/trip/schedule', icon: CalendarDays },
+  { id: 'budget', label: T.ui.k3, to: '/budget', icon: Wallet },
+  { id: 'profile', label: T.ui.k2, to: '/profile', icon: User },
 ] as const
 
 export function BottomNav({ active }: { active: (typeof NAV)[number]['id'] }) {
   return (
     <nav
-      aria-label="ניווט ראשי"
+      aria-label={T.ui.k1}
       className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-[560px] grid-cols-5 border-t border-border bg-surface px-2 pt-1.5 pb-[max(14px,env(safe-area-inset-bottom))]"
     >
       {NAV.map(({ id, label, to, icon: Icon }) => {

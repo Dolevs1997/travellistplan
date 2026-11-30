@@ -3,6 +3,7 @@ import { flightPlan, stayOf } from './flightPlan'
 import { DEFAULT_VISIT, distanceKm, estimateTransit, fromMin, tripLegs } from './helpers'
 import type { PlaceInfo, Stop, Trip } from './types'
 import { visitsOnDay } from './visits'
+import { T } from '../i18n'
 
 /**
  * "Build me the trip": recommended places and restaurants for every day, around where you sleep,
@@ -54,7 +55,7 @@ function areaOf(sights: Cand[]) {
   const lat = top.reduce((a, c) => a + c.place.lat, 0) / top.length
   const lng = top.reduce((a, c) => a + c.place.lng, 0) / top.length
   const near = [...top].sort((a, b) => distanceKm(a.place, { lat, lng }) - distanceKm(b.place, { lat, lng }))[0]
-  return { lat, lng, label: `ליד ${near.place.name}` }
+  return { lat, lng, label: T.autoBuild.k1(near.place.name) }
 }
 
 interface DayFill {

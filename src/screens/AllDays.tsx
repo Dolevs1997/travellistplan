@@ -8,7 +8,7 @@ import { PARTS, nextInPart } from '../data/dayParts'
 import { flightPlan } from '../data/flightPlan'
 import { DayVisit, useVisitEditor } from '../components/VisitParts'
 import { IconButton, cx } from '../components/ui'
-import { durationLabel, freeSlot, slotPartLabel, stopDuration, tripLegs } from '../data/helpers'
+import { durationLabel, freeSlot, shortDate, slotPartLabel, stopDuration, tripLegs } from '../data/helpers'
 import { downloadCalendar } from '../data/calendar'
 import { KIND_LABEL } from '../data/places'
 import { hoursLabel, recommendedMode, transferOptions, type TransferMode } from '../data/transport'
@@ -18,15 +18,16 @@ import { visitsOnDay, type VisitPlan } from '../data/visits'
 import type { Day, Destination, Stop } from '../data/types'
 import { href, navigate, prefersReducedMotion } from '../router'
 import { useTrip } from '../state/TripStore'
+import { ARROW, T, tv } from '../i18n'
 
-const WEEKDAY = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
-const dm = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}`
+const WEEKDAY = [T.AllDays.k37, T.AllDays.k36, T.AllDays.k35, T.AllDays.k34, T.AllDays.k33, T.AllDays.k32, T.AllDays.k31]
+const dm = shortDate
 const weekday = (iso: string) => WEEKDAY[new Date(`${iso}T12:00:00`).getDay()]
 const MEAL = (s: Stop) => {
   const h = Number(s.start.slice(0, 2))
-  return h < 11 ? 'ארוחת בוקר' : h < 16 ? 'ארוחת צהריים' : 'ארוחת ערב'
+  return h < 11 ? T.AllDays.k30 : h < 16 ? T.AllDays.k29 : T.AllDays.k28
 }
-const MODE_WORD: Record<TransferMode, string> = { רכבת: 'רכבת', אוטובוס: 'אוטובוס', טיסה: 'טיסה', רכב: 'נסיעה', מעבורת: 'מעבורת' }
+const MODE_WORD: Record<TransferMode, string> = { רכבת: 'רכבת', אוטובוס: 'אוטובוס', טיסה: 'טיסה', רכב: T.AllDays.k27, מעבורת: 'מעבורת' }
 
 /** One row of a day: a stop, a transfer or a car pick-up */
 type Row =
@@ -99,14 +100,14 @@ export default function AllDays() {
       rows.push({
         kind: 'move',
         time: day.startTime ?? (day.stops.length ? undefined : '09:00'),
-        title: mode ? `${MODE_WORD[mode] ?? mode} ל${here.name}` : `מעבר ל${here.name}`,
-        meta: `${from.name} ← ${here.name}${opt ? ` · ${hoursLabel(opt.hours)}` : ''}`,
+        title: mode ? T.AllDays.k26(tv(MODE_WORD[mode] ?? mode), here.name) : T.AllDays.k25(here.name),
+        meta: `${from.name} ${ARROW} ${here.name}${opt ? ` · ${hoursLabel(opt.hours)}` : ''}`,
       })
     }
     // A rental car is picked up on the first day in its city
     if ((i === 0 || mi >= 0) && here.dest) {
       const rental = brief.rentals?.[here.dest.id]
-      if (rental) rows.push({ kind: 'move', title: 'איסוף רכב שכור', meta: [rental.pickup, rental.company].filter(Boolean).join(' · ') })
+      if (rental) rows.push({ kind: 'move', title: T.AllDays.k24, meta: [rental.pickup, rental.company].filter(Boolean).join(' · ') })
     }
     const free = day.stops.filter((s) => !s.visitId)
     let v = 0
@@ -120,18 +121,18 @@ export default function AllDays() {
   }
 
   const cityLine = (day: Day, i: number) =>
-    `יום ${i + 1} · ${weekday(day.date)} ${dm(day.date)} · ${moveIndex[i] >= 0 ? `${places[i - 1].name} ← ${places[i].name}` : places[i].name}`
+    T.AllDays.k23(i + 1, weekday(day.date), dm(day.date), moveIndex[i] >= 0 ? `${places[i - 1].name} ${ARROW} ${places[i].name}` : places[i].name)
 
   return (
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col pb-10">
       <header className="sticky top-0 z-20 flex flex-col gap-3 bg-bg/95 px-4 pt-4 pb-3 backdrop-blur">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2.5">
-            <IconButton label="חזרה" onClick={() => (history.length > 1 ? history.back() : navigate('/overview'))}>
+            <IconButton label={T.AllDays.k22} onClick={() => (history.length > 1 ? history.back() : navigate('/overview'))}>
               <ArrowRight size={20} aria-hidden="true" />
             </IconButton>
             <div className="flex min-w-0 flex-col gap-0.5">
-              <h1 className="text-[26px] leading-tight font-bold">הלו״ז שלי</h1>
+              <h1 className="text-[26px] leading-tight font-bold">{T.AllDays.k21}</h1>
               <span className="truncate text-xs text-muted">
                 {trip.name}
                 {first && last ? (
@@ -142,7 +143,7 @@ export default function AllDays() {
                     </bdi>
                   </>
                 ) : null}{' '}
-                · {stopsCount} עצירות
+                · {stopsCount} {T.AllDays.k20}
               </span>
             </div>
           </div>
@@ -150,13 +151,13 @@ export default function AllDays() {
             type="button"
             onClick={() => downloadCalendar(trip)}
             className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border-strong bg-surface px-3 text-sm font-semibold"
-            aria-label="הוספת הלו״ז ליומן (קובץ ics)"
+            aria-label={T.AllDays.k19}
           >
             <CalendarPlus size={17} aria-hidden="true" />
-            ליומן
+            {T.AllDays.k18}
           </button>
         </div>
-        <div role="group" aria-label="מעבר ליום" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+        <div role="group" aria-label={T.AllDays.k17} className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
           {trip.days.map((d, i) => (
             <button
               key={d.id}
@@ -172,7 +173,7 @@ export default function AllDays() {
                     : 'border border-dashed border-accent-2/60 bg-accent-2/8 font-medium text-accent-2',
               )}
             >
-              יום {i + 1}
+              {T.AllDays.k16} {i + 1}
             </button>
           ))}
         </div>
@@ -194,7 +195,7 @@ export default function AllDays() {
                 if (el) sections.current.set(day.id, el)
                 else sections.current.delete(day.id)
               }}
-              aria-label={`יום ${i + 1}`}
+              aria-label={T.AllDays.k13(i + 1)}
               className={cx(
                 'scroll-mt-[136px] rounded-[22px] p-4',
                 empty && rows.length === 0 ? 'border-[1.5px] border-dashed border-accent-2/60 bg-accent-2/6' : 'border border-border bg-surface',
@@ -203,20 +204,20 @@ export default function AllDays() {
               <div className={cx('flex items-start justify-between gap-3', (rows.length > 0 || arrive || depart) && 'border-b border-border pb-3')}>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className={cx('text-xs font-semibold', empty && rows.length === 0 ? 'text-accent-2' : 'text-accent')}>{cityLine(day, i)}</span>
-                  <h2 className="text-lg font-bold">{empty ? (rows.length ? day.title || 'יום מעבר' : 'יום פנוי') : day.title || `יום ${i + 1}`}</h2>
+                  <h2 className="text-lg font-bold">{empty ? (rows.length ? day.title || T.AllDays.k15 : T.AllDays.k14) : day.title || T.AllDays.k13(i + 1)}</h2>
                 </div>
                 {empty && (
                   <a href={href(`/add/${day.id}`)} className="flex h-9 shrink-0 items-center gap-1 rounded-xl border border-accent-2/60 px-3 text-[13px] font-semibold text-accent-2">
                     <Plus size={15} aria-hidden="true" />
-                    תכנון היום
+                    {T.AllDays.k12}
                   </a>
                 )}
               </div>
 
               {(arrive || depart) && (
                 <div className="pt-2">
-                  {arrive && <FlightRows rows={arrive.rows} label="נחיתה והגעה ללינה" />}
-                  {depart && <FlightRows rows={depart.before} label="צ׳ק-אאוט" />}
+                  {arrive && <FlightRows rows={arrive.rows} label={T.AllDays.k11} />}
+                  {depart && <FlightRows rows={depart.before} label={T.AllDays.k10} />}
                 </div>
               )}
               {rows.length > 0 && (
@@ -231,7 +232,7 @@ export default function AllDays() {
                             type="button"
                             dir="ltr"
                             onClick={() => setTiming({ dayId: day.id, stopId: r.stop.id })}
-                            aria-label={`שינוי השעה של ${r.stop.name}, עכשיו ${r.stop.start} עד ${r.stop.end}`}
+                            aria-label={T.AllDays.k9(r.stop.name, r.stop.start, r.stop.end)}
                             className="flex h-8 w-[58px] shrink-0 items-center justify-center rounded-[9px] bg-accent/12 text-[14px] font-bold text-accent hover:bg-accent/20"
                           >
                             {r.stop.start}
@@ -240,7 +241,7 @@ export default function AllDays() {
                             <span className="truncate text-[15px] font-semibold">{r.stop.name}</span>
                             <StopMeta stop={r.stop} />
                           </a>
-                          <button type="button" onClick={() => remove(day, r.stop.id, true)} aria-label={`הסרת ${r.stop.name}`} className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:text-accent-2">
+                          <button type="button" onClick={() => remove(day, r.stop.id, true)} aria-label={T.AllDays.k8(r.stop.name)} className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:text-accent-2">
                             <X size={16} aria-hidden="true" />
                           </button>
                         </div>
@@ -258,22 +259,22 @@ export default function AllDays() {
                 </ol>
               )}
 
-              {depart && depart.after.length > 0 && <FlightRows rows={depart.after} label="הדרך לטיסה הביתה" />}
+              {depart && depart.after.length > 0 && <FlightRows rows={depart.after} label={T.AllDays.k7} />}
               {!hasVisit && (
                 <div className="mt-2 flex flex-col gap-1.5">
                   {!empty && slot && (
                     <span className="text-xs font-semibold text-accent-2">
-                      {slotPartLabel(slot.start)} פנוי מ-<bdi dir="ltr">{slot.start}</bdi>
+                      {slotPartLabel(slot.start)} {T.AllDays.k6}<bdi dir="ltr">{slot.start}</bdi>
                     </span>
                   )}
                   <div className="grid grid-cols-2 gap-1.5">
                     <button type="button" onClick={() => setPicker({ dayId: day.id, tab: 'rec' })} className="flex h-11 items-center justify-center gap-1.5 rounded-[13px] bg-accent text-sm font-semibold text-on-accent">
                       <Sparkles size={15} aria-hidden="true" />
-                      מקומות מומלצים
+                      {T.AllDays.k5}
                     </button>
                     <button type="button" onClick={() => setPicker({ dayId: day.id, tab: 'manual' })} className="flex h-11 items-center justify-center gap-1.5 rounded-[13px] border-[1.5px] border-accent text-sm font-semibold text-accent">
                       <Plus size={15} aria-hidden="true" />
-                      הוספה ידנית
+                      {T.AllDays.k4}
                     </button>
                   </div>
                 </div>
@@ -326,9 +327,9 @@ function StopMeta({ stop: s }: { stop: Stop }) {
   if (s.kind === 'food') parts.push({ text: MEAL(s) })
   if (s.area && s.kind !== 'food') parts.push({ text: s.area.split(',')[0] })
   if (s.kind !== 'food') parts.push({ text: durationLabel(stopDuration(s)) })
-  if (s.heritage) parts.push({ text: 'אתר מורשת' })
+  if (s.heritage) parts.push({ text: T.AllDays.k3 })
   else if (s.kind === 'food') parts.push({ text: s.info?.description ?? KIND_LABEL[s.kind] })
-  if (s.needsBooking) parts.push({ text: s.booked ? 'כרטיסים הוזמנו' : 'צריך להזמין מראש', orange: !s.booked })
+  if (s.needsBooking) parts.push({ text: s.booked ? T.AllDays.k2 : T.AllDays.k1, orange: !s.booked })
   return (
     <span className="truncate text-xs text-muted">
       {parts.map((p, i) => (

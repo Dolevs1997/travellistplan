@@ -1,7 +1,8 @@
-import { restaurantDetails, parseRestaurant } from '../../server/places'
+import { restaurantDetails, parseRestaurant, setLang } from '../../server/places'
 
 /** GET /api/restaurant – one restaurant's photos, reviews and details (the key stays on the server) */
 export default async (req: Request) => {
+  setLang(new URL(req.url).searchParams.get('lang'))
   const key = process.env.GOOGLE_PLACES_KEY
   if (!key) return Response.json({ disabled: true }, { status: 503 })
   const q = parseRestaurant(new URL(req.url).searchParams)

@@ -24,6 +24,7 @@ import { DESTINATIONS, REGION_LABEL, type Region } from '../data/destinations'
 import { MAX_TRIP_DAYS, shortDate, tripLength } from '../data/helpers'
 import { searchCities, type CityHit } from '../data/citySearch'
 import { cx } from './ui'
+import { T } from '../i18n'
 
 /* ---------- shared bits ---------- */
 
@@ -108,7 +109,7 @@ function ItemRow({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`פתיחת ${title} בגוגל מפות`}
+        aria-label={T.PlanSections.k69(title)}
         className="flex size-11 shrink-0 items-center justify-center rounded-tile text-muted hover:text-text"
       >
         <ExternalLink size={18} aria-hidden="true" />
@@ -116,7 +117,7 @@ function ItemRow({
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`הסרת ${title}`}
+        aria-label={T.PlanSections.k68(title)}
         className="flex size-11 shrink-0 items-center justify-center rounded-tile text-muted hover:text-accent-2"
       >
         <Trash2 size={18} aria-hidden="true" />
@@ -137,7 +138,7 @@ function AddToggle({ label, open, onToggle }: { label: string; open: boolean; on
         open ? 'border-border-strong text-muted' : 'border-accent/60 text-accent hover:bg-accent/8',
       )}
     >
-      {open ? 'ביטול' : (
+      {open ? T.PlanSections.k67 : (
         <>
           <Plus size={18} aria-hidden="true" />
           {label}
@@ -167,7 +168,7 @@ export interface DayOption {
 function DaySelect({ id, days, value, onChange }: { id: string; days: DayOption[]; value: string; onChange: (v: string) => void }) {
   return (
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
-      <option value="">בלי יום מסוים</option>
+      <option value="">{T.PlanSections.k66}</option>
       {days.map((d) => (
         <option key={d.id} value={d.id}>
           {d.label}
@@ -228,17 +229,17 @@ export function DestinationPicker({ value, onChange }: { value: Destination | nu
     <div className="flex flex-col gap-3">
       <label className="flex h-[52px] items-center gap-2.5 rounded-2xl border border-border bg-raised px-4 text-muted focus-within:border-accent">
         <Search size={20} aria-hidden="true" />
-        <span className="sr-only">חיפוש יעד</span>
+        <span className="sr-only">{T.PlanSections.k65}</span>
         <input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="חפשו עיר, אזור או מדינה"
+          placeholder={T.PlanSections.k64}
           className="min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted"
         />
       </label>
 
-      <div role="group" aria-label="אזור" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+      <div role="group" aria-label={T.PlanSections.k63} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
         {REGIONS.map((r) => (
           <button
             key={r}
@@ -250,7 +251,7 @@ export function DestinationPicker({ value, onChange }: { value: Destination | nu
               region === r ? 'border-accent bg-accent font-semibold text-on-accent' : 'border-border bg-raised font-medium text-muted',
             )}
           >
-            {r === 'all' ? 'הכל' : REGION_LABEL[r]}
+            {r === 'all' ? T.PlanSections.k62 : REGION_LABEL[r]}
           </button>
         ))}
       </div>
@@ -258,14 +259,14 @@ export function DestinationPicker({ value, onChange }: { value: Destination | nu
       {term.length >= 2 && (
         // Shown after the popular matches (DOM order kept for the live status region)
         <div className="order-last flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold text-muted">מכל העולם</h3>
+          <h3 className="text-[13px] font-semibold text-muted">{T.PlanSections.k61}</h3>
           <div role="status" aria-live="polite" className="text-[13px] text-muted">
-            {world.status === 'loading' && worldHits.length === 0 && 'מחפשים…'}
-            {world.status === 'error' && 'החיפוש העולמי לא זמין כרגע. אפשר לבחור מהערים הפופולריות.'}
-            {world.status === 'done' && worldHits.length === 0 && (list.length ? 'אין תוצאות נוספות.' : 'לא מצאנו עיר בשם הזה.')}
+            {world.status === 'loading' && worldHits.length === 0 && T.PlanSections.k60}
+            {world.status === 'error' && T.PlanSections.k59}
+            {world.status === 'done' && worldHits.length === 0 && (list.length ? T.PlanSections.k58 : T.PlanSections.k57)}
           </div>
           {worldHits.length > 0 && (
-            <div role="radiogroup" aria-label="תוצאות חיפוש מכל העולם" className="flex max-h-[260px] flex-col gap-1.5 overflow-y-auto overscroll-contain">
+            <div role="radiogroup" aria-label={T.PlanSections.k56} className="flex max-h-[260px] flex-col gap-1.5 overflow-y-auto overscroll-contain">
               {worldHits.map((h) => {
                 const on = value?.id === h.id
                 return (
@@ -302,12 +303,12 @@ export function DestinationPicker({ value, onChange }: { value: Destination | nu
         </div>
       )}
 
-      {term.length >= 2 && list.length > 0 && <h3 className="text-[13px] font-semibold text-muted">יעדים פופולריים</h3>}
+      {term.length >= 2 && list.length > 0 && <h3 className="text-[13px] font-semibold text-muted">{T.PlanSections.k55}</h3>}
 
       {/* Two-column grid, scrolls inside its own box so the rest of the form stays reachable */}
       <div
         role="radiogroup"
-        aria-label="ערים פופולריות"
+        aria-label={T.PlanSections.k54}
         className={cx('grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto overscroll-contain rounded-card pe-0.5', list.length === 0 && 'hidden')}
       >
         {list.map((d) => {
@@ -332,7 +333,7 @@ export function DestinationPicker({ value, onChange }: { value: Destination | nu
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="text-[15px] leading-tight font-semibold">{d.name}</span>
-                <span className="truncate text-xs text-muted">{d.kind === 'country' ? 'כל המדינה' : d.country}</span>
+                <span className="truncate text-xs text-muted">{d.kind === 'country' ? T.PlanSections.k53 : d.country}</span>
               </span>
             </button>
           )
@@ -358,11 +359,11 @@ export function DateRangeFields({
   note?: ReactNode
 }) {
   const n = tripLength(start, end)
-  const error = !n ? 'תאריך החזרה צריך להיות אחרי היציאה' : n > MAX_TRIP_DAYS ? `אפשר לתכנן עד ${MAX_TRIP_DAYS} ימים` : ''
+  const error = !n ? T.PlanSections.k52 : n > MAX_TRIP_DAYS ? T.PlanSections.k51(MAX_TRIP_DAYS) : ''
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-3">
-        <Field label="תאריך יציאה">
+        <Field label={T.PlanSections.k50}>
           {(id) => (
             <input
               id={id}
@@ -379,14 +380,14 @@ export function DateRangeFields({
             />
           )}
         </Field>
-        <Field label="תאריך חזרה">
+        <Field label={T.PlanSections.k49}>
           {(id) => (
             <input id={id} type="date" value={end} min={start} onChange={(e) => e.target.value && onChange(start, e.target.value)} className={inputCls} />
           )}
         </Field>
       </div>
       <p className={cx('text-[13px]', error ? 'text-accent-2' : 'text-muted')} role={error ? 'alert' : undefined}>
-        {error || `${n} ימים · ${dateRange(start, end)}`}
+        {error || T.PlanSections.k48(n, dateRange(start, end))}
       </p>
       {note}
     </div>
@@ -428,7 +429,7 @@ export function LodgingSection({
   }
 
   return (
-    <Section icon={BedDouble} title="לינה" hint="מלונות, דירות או אכסניות" count={items.length}>
+    <Section icon={BedDouble} title={T.PlanSections.k47} hint={T.PlanSections.k46} count={items.length}>
       {items.length > 0 && (
         <ul className="flex flex-col gap-2">
           {items.map((l) => (
@@ -443,7 +444,7 @@ export function LodgingSection({
           ))}
         </ul>
       )}
-      <AddToggle label="הוספת מקום לינה" open={open} onToggle={toggle} />
+      <AddToggle label={T.PlanSections.k45} open={open} onToggle={toggle} />
       {open && (
         <form
           className="flex flex-col gap-3"
@@ -456,17 +457,17 @@ export function LodgingSection({
             setOpen(false)
           }}
         >
-          <Field label="שם המקום">
-            {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="לדוגמה: Hotel Avenida" className={inputCls} autoComplete="off" />}
+          <Field label={T.PlanSections.k44}>
+            {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder={T.PlanSections.k43} className={inputCls} autoComplete="off" />}
           </Field>
-          <Field label="שכונה או אזור (לא חובה)">
+          <Field label={T.PlanSections.k42}>
             {(id) => <input id={id} value={area} onChange={(e) => setArea(e.target.value)} className={inputCls} autoComplete="off" />}
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="צ׳ק-אין">{(id) => <input id={id} type="date" value={checkIn} onChange={(e) => e.target.value && setCheckIn(e.target.value)} className={inputCls} />}</Field>
-            <Field label="צ׳ק-אאוט">{(id) => <input id={id} type="date" value={checkOut} min={checkIn} onChange={(e) => e.target.value && setCheckOut(e.target.value)} className={inputCls} />}</Field>
+            <Field label={T.PlanSections.k41}>{(id) => <input id={id} type="date" value={checkIn} onChange={(e) => e.target.value && setCheckIn(e.target.value)} className={inputCls} />}</Field>
+            <Field label={T.PlanSections.k40}>{(id) => <input id={id} type="date" value={checkOut} min={checkIn} onChange={(e) => e.target.value && setCheckOut(e.target.value)} className={inputCls} />}</Field>
           </div>
-          <SaveButton disabled={!name.trim()}>שמירת מקום הלינה</SaveButton>
+          <SaveButton disabled={!name.trim()}>{T.PlanSections.k39}</SaveButton>
         </form>
       )}
     </Section>
@@ -495,7 +496,7 @@ export function RestaurantSection({
   const dayLabel = (id?: string) => days.find((d) => d.id === id)?.label
 
   return (
-    <Section icon={UtensilsCrossed} title="מסעדות" hint="מקומות שרוצים לאכול בהם" count={items.length}>
+    <Section icon={UtensilsCrossed} title={T.PlanSections.k38} hint={T.PlanSections.k37} count={items.length}>
       {items.length > 0 && (
         <ul className="flex flex-col gap-2">
           {items.map((r) => (
@@ -510,7 +511,7 @@ export function RestaurantSection({
           ))}
         </ul>
       )}
-      <AddToggle label="הוספת מסעדה" open={open} onToggle={() => setOpen((o) => !o)} />
+      <AddToggle label={T.PlanSections.k36} open={open} onToggle={() => setOpen((o) => !o)} />
       {open && (
         <form
           className="flex flex-col gap-3"
@@ -524,16 +525,16 @@ export function RestaurantSection({
             setOpen(false)
           }}
         >
-          <Field label="שם המסעדה">
+          <Field label={T.PlanSections.k35}>
             {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} className={inputCls} autoComplete="off" />}
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="סוג מטבח (לא חובה)">
-              {(id) => <input id={id} value={cuisine} onChange={(e) => setCuisine(e.target.value)} placeholder="איטלקי, דגים…" className={inputCls} autoComplete="off" />}
+            <Field label={T.PlanSections.k34}>
+              {(id) => <input id={id} value={cuisine} onChange={(e) => setCuisine(e.target.value)} placeholder={T.PlanSections.k33} className={inputCls} autoComplete="off" />}
             </Field>
-            <Field label="יום">{(id) => <DaySelect id={id} days={days} value={dayId} onChange={setDayId} />}</Field>
+            <Field label={T.PlanSections.k16}>{(id) => <DaySelect id={id} days={days} value={dayId} onChange={setDayId} />}</Field>
           </div>
-          <SaveButton disabled={!name.trim()}>שמירת המסעדה</SaveButton>
+          <SaveButton disabled={!name.trim()}>{T.PlanSections.k32}</SaveButton>
         </form>
       )}
     </Section>
@@ -543,14 +544,14 @@ export function RestaurantSection({
 /* ---------- activities ---------- */
 
 export const ACTIVITY_KINDS: { id: ActivityKind; label: string; icon: LucideIcon }[] = [
-  { id: 'museum', label: 'מוזיאון', icon: Landmark },
-  { id: 'shopping', label: 'קניות', icon: ShoppingBag },
-  { id: 'extreme', label: 'אקסטרים', icon: Zap },
-  { id: 'cruise', label: 'שייט', icon: Ship },
-  { id: 'tour', label: 'סיור מודרך', icon: Flag },
-  { id: 'nature', label: 'טבע', icon: Trees },
-  { id: 'show', label: 'מופע', icon: Music },
-  { id: 'other', label: 'אחר', icon: Sparkles },
+  { id: 'museum', label: T.PlanSections.k31, icon: Landmark },
+  { id: 'shopping', label: T.PlanSections.k30, icon: ShoppingBag },
+  { id: 'extreme', label: T.PlanSections.k29, icon: Zap },
+  { id: 'cruise', label: T.PlanSections.k28, icon: Ship },
+  { id: 'tour', label: T.PlanSections.k27, icon: Flag },
+  { id: 'nature', label: T.PlanSections.k26, icon: Trees },
+  { id: 'show', label: T.PlanSections.k25, icon: Music },
+  { id: 'other', label: T.PlanSections.k24, icon: Sparkles },
 ]
 
 const kindOf = (k: ActivityKind) => ACTIVITY_KINDS.find((x) => x.id === k) ?? ACTIVITY_KINDS[ACTIVITY_KINDS.length - 1]
@@ -575,7 +576,7 @@ export function ActivitySection({
   const dayLabel = (id?: string) => days.find((d) => d.id === id)?.label
 
   return (
-    <Section icon={Sparkles} title="פעילויות" hint="מוזיאונים, קניות, אקסטרים, שייט ועוד" count={items.length}>
+    <Section icon={Sparkles} title={T.PlanSections.k23} hint={T.PlanSections.k22} count={items.length}>
       {items.length > 0 && (
         <ul className="flex flex-col gap-2">
           {items.map((a) => {
@@ -593,7 +594,7 @@ export function ActivitySection({
           })}
         </ul>
       )}
-      <AddToggle label="הוספת פעילות" open={open} onToggle={() => setOpen((o) => !o)} />
+      <AddToggle label={T.PlanSections.k21} open={open} onToggle={() => setOpen((o) => !o)} />
       {open && (
         <form
           className="flex flex-col gap-3"
@@ -607,8 +608,8 @@ export function ActivitySection({
           }}
         >
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-2 p-0 text-xs text-muted">סוג הפעילות</legend>
-            <div role="radiogroup" aria-label="סוג הפעילות" className="grid grid-cols-4 gap-2">
+            <legend className="mb-2 p-0 text-xs text-muted">{T.PlanSections.k20}</legend>
+            <div role="radiogroup" aria-label={T.PlanSections.k19} className="grid grid-cols-4 gap-2">
               {ACTIVITY_KINDS.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
@@ -627,11 +628,11 @@ export function ActivitySection({
               ))}
             </div>
           </fieldset>
-          <Field label="שם הפעילות">
-            {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="לדוגמה: שייט בשקיעה" className={inputCls} autoComplete="off" />}
+          <Field label={T.PlanSections.k18}>
+            {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder={T.PlanSections.k17} className={inputCls} autoComplete="off" />}
           </Field>
-          <Field label="יום">{(id) => <DaySelect id={id} days={days} value={dayId} onChange={setDayId} />}</Field>
-          <SaveButton disabled={!name.trim()}>שמירת הפעילות</SaveButton>
+          <Field label={T.PlanSections.k16}>{(id) => <DaySelect id={id} days={days} value={dayId} onChange={setDayId} />}</Field>
+          <SaveButton disabled={!name.trim()}>{T.PlanSections.k15}</SaveButton>
         </form>
       )}
     </Section>
@@ -685,8 +686,8 @@ export function LegsSection({
   return (
     <Section
       icon={Flag}
-      title="יעדים במסלול"
-      hint="אפשר לחלק את הטיול: כמה ימים במקום אחד ואז לעבור לעיר, אזור או מדינה אחרים"
+      title={T.PlanSections.k14}
+      hint={T.PlanSections.k13}
       count={legs.length > 1 ? legs.length : undefined}
     >
       {legs.length > 0 && (
@@ -706,16 +707,16 @@ export function LegsSection({
                     )}
                   </span>
                   <span className="truncate text-[13px] text-muted">
-                    {leg.from === leg.to ? `יום ${leg.from}` : `ימים ⁦${leg.from}–${leg.to}⁩`} · {dateRange(leg.fromDate, leg.toDate)}
-                    {leg.stops > 0 && ` · ${leg.stops} עצירות`}
+                    {leg.from === leg.to ? T.PlanSections.k12(leg.from) : T.PlanSections.k11(leg.from, leg.to)} · {dateRange(leg.fromDate, leg.toDate)}
+                    {leg.stops > 0 && T.PlanSections.k10(leg.stops)}
                   </span>
                 </div>
                 {back && (
                   <button
                     type="button"
                     onClick={() => onSet(leg.dayIds, back)}
-                    aria-label={`הסרת ${leg.destination.name} מהמסלול (הימים יחזרו ל${back.name})`}
-                    title={`הימים יחזרו ל${back.name}`}
+                    aria-label={T.PlanSections.k9(leg.destination.name, back.name)}
+                    title={T.PlanSections.k8(back.name)}
                     className="flex size-11 shrink-0 items-center justify-center rounded-tile text-muted hover:text-accent-2"
                   >
                     <Trash2 size={18} aria-hidden="true" />
@@ -727,7 +728,7 @@ export function LegsSection({
         </ol>
       )}
 
-      {days.length > 0 && <AddToggle label="הוספת יעד נוסף" open={open} onToggle={toggle} />}
+      {days.length > 0 && <AddToggle label={T.PlanSections.k7} open={open} onToggle={toggle} />}
       {open && (
         <form
           className="flex flex-col gap-3"
@@ -739,7 +740,7 @@ export function LegsSection({
           }}
         >
           <div className="grid grid-cols-2 gap-3">
-            <Field label="מיום">
+            <Field label={T.PlanSections.k6}>
               {(id) => (
                 <select id={id} value={from} onChange={(e) => setFrom(Number(e.target.value))} className={inputCls}>
                   {days.map((d, i) => (
@@ -750,7 +751,7 @@ export function LegsSection({
                 </select>
               )}
             </Field>
-            <Field label="עד יום">
+            <Field label={T.PlanSections.k5}>
               {(id) => (
                 <select id={id} value={to} onChange={(e) => setTo(Number(e.target.value))} className={inputCls}>
                   {days.map((d, i) => (
@@ -764,10 +765,10 @@ export function LegsSection({
           </div>
           <DestinationPicker value={dest} onChange={setDest} />
           <p className="text-[13px] text-muted">
-            בחרו עיר, עיירה, כפר, אי, מחוז או מדינה שלמה. במדינה שלמה, בתכנון היום תוכלו לבחור עיר או אזור בתוכה.
+            {T.PlanSections.k4}
           </p>
           <SaveButton disabled={!dest}>
-            {dest ? `${dest.name} · ${range.length === 1 ? 'יום אחד' : `${range.length} ימים`}` : 'בחרו יעד'}
+            {dest ? `${dest.name} · ${range.length === 1 ? T.PlanSections.k3 : T.PlanSections.k2(range.length)}` : T.PlanSections.k1}
           </SaveButton>
         </form>
       )}

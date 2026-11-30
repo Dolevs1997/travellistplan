@@ -1,6 +1,7 @@
 import { distanceKm, hasLocation } from './helpers'
 import { googlePhoto } from './lodging'
 import type { Day, PlaceInfo, Stop, StopKind } from './types'
+import { LANG, T } from '../i18n'
 
 /**
  * Places to add to a day: Google Places recommendations by category around the day's stops, and search.
@@ -10,13 +11,13 @@ import type { Day, PlaceInfo, Stop, StopKind } from './types'
 export type ExploreCat = 'top' | 'sights' | 'museums' | 'views' | 'food' | 'cafes' | 'kosher' | 'markets' | 'nature'
 
 export const exploreCategories = (kosher: boolean): { id: ExploreCat; label: string }[] => [
-  { id: 'top', label: 'מומלץ' },
-  { id: 'sights', label: 'אטרקציות' },
-  { id: 'museums', label: 'מוזיאונים' },
-  { id: 'views', label: 'תצפיות' },
-  kosher ? { id: 'kosher', label: 'אוכל כשר' } : { id: 'food', label: 'אוכל' },
-  { id: 'markets', label: 'שווקים' },
-  { id: 'nature', label: 'טבע' },
+  { id: 'top', label: T.explore.k8 },
+  { id: 'sights', label: T.explore.k7 },
+  { id: 'museums', label: T.explore.k6 },
+  { id: 'views', label: T.explore.k5 },
+  kosher ? { id: 'kosher', label: T.explore.k4 } : { id: 'food', label: T.explore.k3 },
+  { id: 'markets', label: T.explore.k2 },
+  { id: 'nature', label: T.explore.k1 },
 ]
 
 export interface ExplorePlace {
@@ -59,7 +60,7 @@ export function explore(
   let hit = cache.get(key)
   if (!hit) {
     // Not cancelled with the screen: the answer is cached and shared, so it should finish
-    hit = fetch(`/api/explore?${params}`).then(async (r) => {
+    hit = fetch(`/api/explore?${params}&lang=${LANG}`).then(async (r) => {
       if (r.status === 503 || r.status === 404) {
         off = true
         return []

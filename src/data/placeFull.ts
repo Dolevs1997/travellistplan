@@ -3,6 +3,7 @@ import type { ExplorePlace } from './explore'
 import { googlePhoto } from './lodging'
 import type { PlaceDetails } from './places'
 import type { PlaceInfo, Stop } from './types'
+import { LANG, T } from '../i18n'
 
 /**
  * Everything about one stop for its page: Google's photos, rating, reviews and hours (found by the stop's
@@ -27,7 +28,7 @@ export async function googleIdFor(stop: Stop): Promise<string | null> {
   const key = `${stop.name}|${stop.lat.toFixed(4)}|${stop.lng.toFixed(4)}`
   const cached = readIds()
   if (key in cached) return cached[key]
-  const r = await fetch(`/api/findid?${new URLSearchParams({ name: stop.name, lat: String(stop.lat), lng: String(stop.lng) })}`)
+  const r = await fetch(`/api/findid?${new URLSearchParams({ name: stop.name, lat: String(stop.lat), lng: String(stop.lng) })}&lang=${LANG}`)
   if (r.status === 503 || r.status === 404) return null // Google isn't set up here
   if (!r.ok) throw new Error(`findid ${r.status}`)
   const { id } = (await r.json()) as { id: string | null }
@@ -78,7 +79,7 @@ export const sellsTickets = (stop: Stop, types: string[] = []) =>
 export function ticketLinks(name: string, city: string, website?: string) {
   const q = encodeURIComponent(`${name} ${city}`)
   return [
-    ...(website ? [{ id: 'site', label: 'באתר הרשמי', url: website }] : []),
+    ...(website ? [{ id: 'site', label: T.placeFull.k1, url: website }] : []),
     { id: 'gyg', label: 'GetYourGuide', url: `https://www.getyourguide.com/s/?q=${q}` },
     { id: 'tiqets', label: 'Tiqets', url: `https://www.tiqets.com/en/search?q=${q}` },
   ]

@@ -17,6 +17,7 @@ import { usePlacePhoto } from '../data/cityPhoto'
 import { directionsUrl, hasLocation, durationLabel, formatDayLong, freeSlot, isPastDay, stopDuration, stopStatus, timeRange, transitLabel } from '../data/helpers'
 import type { Day, Trip } from '../data/types'
 import { href, navigate } from '../router'
+import { DIR, T } from '../i18n'
 
 const PEEK = '356px'
 const PEEK_PX = 356
@@ -52,7 +53,7 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
       if (navigator.share) await navigator.share({ title: trip.name, url })
       else {
         await navigator.clipboard.writeText(url)
-        showToast('הקישור הועתק')
+        showToast(T.TripScreen.k34)
       }
     } catch {
       /* user cancelled */
@@ -68,7 +69,7 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
   const [locating, setLocating] = useState(false)
   const openNearbyRestaurants = () => {
     if (!('geolocation' in navigator)) {
-      showToast('הדפדפן הזה לא תומך באיתור מיקום', 3500)
+      showToast(T.TripScreen.k33, 3500)
       return
     }
     // Open the tab synchronously (inside the tap) so pop-up blockers allow it; fill it in once we have a position.
@@ -87,8 +88,8 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
         tab?.close()
         showToast(
           err.code === err.PERMISSION_DENIED
-            ? 'אין הרשאה למיקום. כדי לראות מסעדות לידכם, אשרו גישה למיקום בהגדרות הדפדפן ונסו שוב.'
-            : 'לא הצלחנו לאתר את המיקום כרגע. נסו שוב בעוד רגע.',
+            ? T.TripScreen.k32
+            : T.TripScreen.k31,
           5000,
         )
       },
@@ -114,24 +115,24 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
       />
 
       <div className="absolute inset-x-4 top-[max(16px,env(safe-area-inset-top))] z-10 mx-auto flex max-w-[528px] items-center gap-2">
-        <IconButton label="חזרה" onClick={() => (history.length > 1 ? history.back() : navigate('/overview'))} variant="floating" className="!rounded-full !border-0 shadow-[var(--float-shadow)]">
+        <IconButton label={T.TripScreen.k30} onClick={() => (history.length > 1 ? history.back() : navigate('/overview'))} variant="floating" className="!rounded-full !border-0 shadow-[var(--float-shadow)]">
           <ArrowRight size={20} aria-hidden="true" />
         </IconButton>
         <div className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-surface px-3 shadow-[var(--float-shadow)]">
           <span className="truncate text-[15px] font-semibold">{trip.name}</span>
-          <span className="shrink-0 rounded-full bg-accent/12 px-2.5 py-0.5 text-xs font-semibold text-accent">· יום {dayIndex + 1}</span>
+          <span className="shrink-0 rounded-full bg-accent/12 px-2.5 py-0.5 text-xs font-semibold text-accent">{T.TripScreen.k29} {dayIndex + 1}</span>
         </div>
-        <IconButton label="סקירת הטיול: ימים, לינה, מסעדות והתניידות" to="/overview" variant="floating" className="!rounded-full !border-0 shadow-[var(--float-shadow)]">
+        <IconButton label={T.TripScreen.k28} to="/overview" variant="floating" className="!rounded-full !border-0 shadow-[var(--float-shadow)]">
           <ClipboardList size={20} aria-hidden="true" />
         </IconButton>
-        <IconButton label="שיתוף הטיול" onClick={share} variant="floating" className="!rounded-full !border-0 shadow-[var(--float-shadow)]">
+        <IconButton label={T.TripScreen.k27} onClick={share} variant="floating" className="!rounded-full !border-0 shadow-[var(--float-shadow)]">
           <Share2 size={20} aria-hidden="true" />
         </IconButton>
       </div>
 
       <button
         type="button"
-        aria-label="המיקום שלי"
+        aria-label={T.TripScreen.k26}
         onClick={() => setRecenterKey((k) => k + 1)}
         className={cx(
           'absolute z-10 flex size-12 items-center justify-center rounded-full border border-border bg-surface text-accent shadow-[var(--float-shadow)] transition-opacity duration-200 ease-out',
@@ -146,7 +147,7 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
         type="button"
         onClick={openNearbyRestaurants}
         disabled={locating}
-        aria-label="מסעדות לידי – נפתח בגוגל מפות בכרטיסייה חדשה"
+        aria-label={T.TripScreen.k25}
         className={cx(
           'absolute z-10 flex h-12 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-medium text-text shadow-[var(--float-shadow)] transition-opacity duration-200 ease-out disabled:opacity-60',
           atPeek ? 'opacity-100' : 'pointer-events-none opacity-0',
@@ -154,7 +155,7 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
         style={{ bottom: PEEK_PX + 16, insetInlineStart: 16 }}
       >
         <UtensilsCrossed size={18} className="text-accent" aria-hidden="true" />
-        {locating ? 'מאתרים מיקום…' : 'מסעדות לידי'}
+        {locating ? T.TripScreen.k24 : T.TripScreen.k23}
       </button>
 
       <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-4 top-20 z-30 flex justify-center">
@@ -174,15 +175,15 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
           <Drawer.Content
             aria-describedby={undefined}
             className="fixed inset-x-0 bottom-0 z-20 mx-auto flex h-full max-h-[97%] max-w-[560px] flex-col rounded-t-sheet border-t border-border bg-bg font-sans text-text shadow-sheet outline-none"
-            dir="rtl"
+            dir={DIR}
           >
             <Drawer.Title className="sr-only">
-              לו״ז יום {dayIndex + 1} – {day.title}
+              {T.TripScreen.k22} {dayIndex + 1} – {day.title}
             </Drawer.Title>
             <button
               type="button"
               onClick={() => changeSnap(atPeek ? FULL : PEEK)}
-              aria-label={atPeek ? 'הרחבה ללו״ז המלא' : 'כיווץ חזרה למפה'}
+              aria-label={atPeek ? T.TripScreen.k21 : T.TripScreen.k20}
               className="flex h-7 w-full shrink-0 items-center justify-center"
             >
               <span className="h-[5px] w-10 rounded-full bg-handle" />
@@ -195,10 +196,10 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
                   <header className="flex items-center justify-between gap-3">
                     <div className="flex flex-col gap-1">
                       <h2 className="text-2xl font-bold">
-                        יום {dayIndex + 1} · {day.title}
+                        {T.TripScreen.k19} {dayIndex + 1} · {day.title}
                       </h2>
                       <span className="text-[13px] text-muted">
-                        {formatDayLong(day.date)} · {day.stops.length ? `${day.stops.length} עצירות` : 'עוד לא תוכנן'}
+                        {formatDayLong(day.date)} · {day.stops.length ? T.TripScreen.k18(day.stops.length) : T.TripScreen.k17}
                       </span>
                     </div>
                     <div className="flex shrink-0 gap-2">
@@ -207,12 +208,12 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
                         className="flex h-11 items-center gap-1.5 rounded-tile bg-accent px-3 text-[14px] font-semibold text-on-accent"
                       >
                         <ListPlus size={18} aria-hidden="true" />
-                        הוספת מקומות
+                        {T.TripScreen.k16}
                       </a>
-                      <IconButton label="כל הלו״ז – כל ימי הטיול" to="/days" variant="raised" className="text-accent">
+                      <IconButton label={T.TripScreen.k15} to="/days" variant="raised" className="text-accent">
                         <CalendarRange size={20} aria-hidden="true" />
                       </IconButton>
-                      <IconButton label="הצגה על המפה" onClick={() => changeSnap(PEEK)} variant="raised" className="text-accent">
+                      <IconButton label={T.TripScreen.k14} onClick={() => changeSnap(PEEK)} variant="raised" className="text-accent">
                         <MapIcon size={20} aria-hidden="true" />
                       </IconButton>
                     </div>
@@ -270,9 +271,9 @@ function PeekContent({
             <Plus size={22} aria-hidden="true" />
           </span>
           <span className="flex flex-col gap-0.5">
-            <span className="text-[17px] font-semibold">יום פנוי</span>
+            <span className="text-[17px] font-semibold">{T.TripScreen.k13}</span>
             <span className="text-[13px] text-muted">
-              {day.suggestions.length ? `${day.suggestions.length} הצעות באזור – הוספת עצירה` : 'עוד אין כאן עצירות'}
+              {day.suggestions.length ? T.TripScreen.k12(day.suggestions.length) : T.TripScreen.k11}
             </span>
           </span>
         </a>
@@ -294,7 +295,7 @@ function PeekContent({
               <Plus size={16} aria-hidden="true" />
             </span>
             <span className="text-[15px] font-medium">
-              {timeRange(slot.start, slot.end)} פנוי – הוספת עצירה
+              {timeRange(slot.start, slot.end)} {T.TripScreen.k10}
             </span>
           </a>
         )
@@ -309,7 +310,7 @@ function FocusCard({ trip, day, index, isNext, onAllDay }: { trip: Trip; day: Da
   const leg = index > 0 ? day.stops[index - 1].transitToNext : undefined
   const LegIcon = leg ? MODE_ICON[leg.mode] : Footprints
   const label =
-    status === 'current' ? `עכשיו · ${stop.start}` : status === 'done' ? `הושלם · ${stop.start}` : isNext ? `העצירה הבאה · ${stop.start}` : `עצירה ${index + 1} · ${stop.start}`
+    status === 'current' ? T.TripScreen.k9(stop.start) : status === 'done' ? T.TripScreen.k8(stop.start) : isNext ? T.TripScreen.k7(stop.start) : T.TripScreen.k6(index + 1, stop.start)
 
   return (
     <article className="flex flex-col gap-3 rounded-[20px] border border-border bg-surface p-3.5 shadow-[0_6px_18px_rgba(15,23,42,0.06)]">
@@ -340,7 +341,7 @@ function FocusCard({ trip, day, index, isNext, onAllDay }: { trip: Trip; day: Da
             className="flex h-12 flex-1 items-center justify-center gap-2 rounded-tile bg-accent text-[15px] font-semibold text-on-accent transition-transform duration-200 ease-out active:scale-[0.98]"
           >
             <Navigation size={18} aria-hidden="true" />
-            ניווט
+            {T.TripScreen.k5}
           </a>
         )}
         <button
@@ -348,7 +349,7 @@ function FocusCard({ trip, day, index, isNext, onAllDay }: { trip: Trip; day: Da
           onClick={onAllDay}
           className="h-12 rounded-tile border border-border-strong px-[18px] text-[15px] font-medium text-text transition-colors duration-200 ease-out hover:bg-surface"
         >
-          כל היום
+          {T.TripScreen.k4}
         </button>
       </div>
     </article>
@@ -394,8 +395,8 @@ function DaySchedule({
   const depart = flights.depart?.dayId === day.id ? flights.depart : null
   return (
     <div className="flex flex-col gap-2">
-      {arrive && <FlightRows rows={arrive.rows} label="נחיתה והגעה ללינה" />}
-      {depart && <FlightRows rows={depart.before} label="צ׳ק-אאוט" />}
+      {arrive && <FlightRows rows={arrive.rows} label={T.TripScreen.k3} />}
+      {depart && <FlightRows rows={depart.before} label={T.TripScreen.k2} />}
       {plans.filter((p) => p.leave < firstFree).map(block)}
       {(rest.stops.length > 0 || !plans.length) && (
         <Timeline
@@ -409,7 +410,7 @@ function DaySchedule({
         />
       )}
       {plans.filter((p) => p.leave >= firstFree).map(block)}
-      {depart && <FlightRows rows={depart.after} label="הדרך לטיסה הביתה" />}
+      {depart && <FlightRows rows={depart.after} label={T.TripScreen.k1} />}
       {editor.sheet}
     </div>
   )

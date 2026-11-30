@@ -25,11 +25,12 @@ import { findVisit, nextInVisit } from '../data/visits'
 import type { Day } from '../data/types'
 import { navigate } from '../router'
 import { useTrip } from '../state/TripStore'
+import { T } from '../i18n'
 
 const KINDS: { id: Exclude<FoodKind, 'any'>; label: string }[] = [
-  { id: 'kosher', label: 'כשר' },
-  { id: 'vegetarian', label: 'צמחוני' },
-  { id: 'seafood', label: 'דגים ופירות ים' },
+  { id: 'kosher', label: T.DayFood.k35 },
+  { id: 'vegetarian', label: T.DayFood.k34 },
+  { id: 'seafood', label: T.DayFood.k33 },
 ]
 
 /** The meal that comes next in the day: the first one not planned yet, lunch if all are */
@@ -80,7 +81,7 @@ export default function DayFood({ dayId, meal: mealParam, visitId }: { dayId: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchKey])
 
-  if (!day || !plan) return <p className="p-6 text-center text-muted">אין ימים בטיול הזה.</p>
+  if (!day || !plan) return <p className="p-6 text-center text-muted">{T.DayFood.k32}</p>
 
   const m = MEALS[meal]
   const planned = plannedMeal(day, meal)
@@ -122,17 +123,17 @@ export default function DayFood({ dayId, meal: mealParam, visitId }: { dayId: st
   return (
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col pb-28">
       <header className="flex items-center gap-2.5 px-3.5 pt-3.5">
-        <IconButton label="חזרה" onClick={back}>
+        <IconButton label={T.DayFood.k31} onClick={back}>
           <ArrowRight size={20} aria-hidden="true" />
         </IconButton>
         <div className="flex min-w-0 flex-col">
           <h1 className="truncate text-xl font-bold">
             {visitPlace ? (
               <>
-                איפה אוכלים ב-<bdi>{visitPlace.name}</bdi>?
+                {T.DayFood.k30}<bdi>{visitPlace.name}</bdi>?
               </>
             ) : (
-              `איפה אוכלים ביום ${dayIndex + 1}?`
+              T.DayFood.k29(dayIndex + 1)
             )}
           </h1>
           <span className="truncate text-xs text-muted">
@@ -141,7 +142,7 @@ export default function DayFood({ dayId, meal: mealParam, visitId }: { dayId: st
         </div>
       </header>
 
-      <div role="group" aria-label="ארוחה" className="flex gap-2 px-3.5 pt-3.5">
+      <div role="group" aria-label={T.DayFood.k28} className="flex gap-2 px-3.5 pt-3.5">
         {MEAL_IDS.map((id) => {
           const done = plannedMeal(day, id)
           const p = visit ? plan : mealPlan(day, id, city)
@@ -158,16 +159,16 @@ export default function DayFood({ dayId, meal: mealParam, visitId }: { dayId: st
             >
               <b className="text-sm font-semibold">{MEALS[id].label}</b>
               <span className={cx('max-w-full truncate text-[11px]', meal === id ? 'font-semibold text-accent' : 'text-muted')}>
-                {done ? `${done.name} ✓` : `${fromMin(p.start)}${p.nearName ? ` · ליד ${p.nearName.split(/ [–-] /)[0]}` : ''}`}
+                {done ? `${done.name} ✓` : `${fromMin(p.start)}${p.nearName ? T.DayFood.k27(p.nearName.split(/ [–-] /)[0]) : ''}`}
               </span>
             </button>
           )
         })}
       </div>
 
-      <div role="group" aria-label="סינון" className="no-scrollbar flex gap-2 overflow-x-auto px-3.5 pt-3">
+      <div role="group" aria-label={T.DayFood.k26} className="no-scrollbar flex gap-2 overflow-x-auto px-3.5 pt-3">
         <Chip on={openOnly} onClick={() => setOpenOnly((v) => !v)}>
-          פתוח ב-{fromMin(plan.start)}
+          {T.DayFood.k25}{fromMin(plan.start)}
         </Chip>
         <Chip on={topRated} onClick={() => setTopRated((v) => !v)}>
           <Star size={12} aria-hidden="true" />
@@ -190,54 +191,54 @@ export default function DayFood({ dayId, meal: mealParam, visitId }: { dayId: st
         >
           <Check size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">
-            {m.to} כבר מתוכנן: <b>{planned.name}</b> · {timeRange(planned.start, planned.end)}
+            {m.to} {T.DayFood.k24} <b>{planned.name}</b> · {timeRange(planned.start, planned.end)}
           </span>
         </a>
       )}
 
-      <section aria-label={`מסעדות ${m.to}`} className="flex flex-col gap-2.5 px-3.5 pt-3.5">
+      <section aria-label={T.DayFood.k23(m.to)} className="flex flex-col gap-2.5 px-3.5 pt-3.5">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-[17px] font-bold">
-            {kind === 'kosher' ? `מסעדות כשרות ב${day.destination?.name ?? day.city}` : `מומלץ ${m.to} ליד המסלול`}
+            {kind === 'kosher' ? T.DayFood.k22(day.destination?.name ?? day.city) : T.DayFood.k21(m.to)}
           </h2>
           <span className="text-xs text-muted">
-            {kind === 'kosher' ? 'מעט מקומות כשרים – מחפשים בכל העיר' : plan.nearName ? `ליד ${plan.nearName.split(/ [–-] /)[0]}, שם תהיו בסביבות ${fromMin(plan.start)}` : `ב${dayPlace(day)}`}
+            {kind === 'kosher' ? T.DayFood.k20 : plan.nearName ? T.DayFood.k19(plan.nearName.split(/ [–-] /)[0], fromMin(plan.start)) : T.DayFood.k18(dayPlace(day))}
           </span>
         </div>
 
         {!eatAvailable() ? (
-          <p className="rounded-card bg-raised p-4 text-sm text-muted">ההמלצות דורשות חיבור ל-Google Places, שלא מוגדר כאן.</p>
+          <p className="rounded-card bg-raised p-4 text-sm text-muted">{T.DayFood.k17}</p>
         ) : places === null ? (
           <p role="status" className="py-6 text-center text-sm text-muted">
-            מחפשים מסעדות…
+            {T.DayFood.k16}
           </p>
         ) : failed ? (
-          <p className="py-6 text-center text-sm text-muted">לא הצלחנו לטעון מסעדות כרגע. נסו שוב בעוד רגע.</p>
+          <p className="py-6 text-center text-sm text-muted">{T.DayFood.k15}</p>
         ) : list.length === 0 && maybe.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted">
-            {places.length ? 'אין מסעדות שמתאימות לסינון. נסו להוריד חלק מהסינונים.' : 'לא מצאנו מסעדות באזור.'}
+            {places.length ? T.DayFood.k14 : T.DayFood.k13}
           </p>
         ) : (
           <>
             {kind === 'kosher' && list.length === 0 && (
               <p className="py-2 text-sm text-muted">
                 {(places ?? []).some((p) => KOSHER_NAME.test(p.name))
-                  ? `המקומות הכשרים סגורים ב-${fromMin(plan.start)} ביום הזה (אולי בגלל שבת או חג). אפשר לבטל את הסינון "פתוח ב-${fromMin(plan.start)}" כדי לראות אותם.`
-                  : 'לא מצאנו מקום עם "Kosher" בשם באזור.'}
+                  ? T.DayFood.k12(fromMin(plan.start), fromMin(plan.start))
+                  : T.DayFood.k11}
               </p>
             )}
             {cardList(list, kind === 'kosher')}
             {maybe.length > 0 && (
               <>
                 <p role="note" className="mt-2 rounded-card border border-accent-2/40 bg-accent-2/6 px-3 py-2.5 text-[13px] leading-relaxed">
-                  <b>לא מסומנים ככשרים.</b> גוגל לא מציינת כשרות – המקומות האלה עלו בחיפוש &quot;kosher&quot; אבל אין לכך אישור. כדאי לבדוק מול בית חב״ד המקומי או אתר כשרות.
+                  <b>{T.DayFood.k10}</b> {T.DayFood.k9}
                 </p>
                 {cardList(maybe)}
               </>
             )}
           </>
         )}
-        {list.length + maybe.length > 0 && <p className="text-center text-[11px] text-muted">דירוגים, מחירים ותמונות: Google · ההוספה שמה את המסעדה בלו״ז בשעת הארוחה</p>}
+        {list.length + maybe.length > 0 && <p className="text-center text-[11px] text-muted">{T.DayFood.k8}</p>}
       </section>
 
       {added && (
@@ -245,11 +246,11 @@ export default function DayFood({ dayId, meal: mealParam, visitId }: { dayId: st
           <div role="status" className="flex items-center gap-2.5 rounded-[18px] bg-text py-2.5 ps-4 pe-2.5 text-bg shadow-[0_10px_28px_rgba(21,24,29,0.25)]">
             <span className="flex min-w-0 flex-1 flex-col gap-px">
               <span className="truncate text-sm font-semibold">
-                {added.name} נוסף {m.to}
+                {added.name} {T.DayFood.k7} {m.to}
               </span>
               <span className="truncate text-xs opacity-75">
                 {timeRange(fromMin(added.start), fromMin(added.end))}
-                {added.shift ? ` · מה שאחריו זז ב-${added.shift} דק׳` : ''}
+                {added.shift ? T.DayFood.k6(added.shift) : ''}
               </span>
             </span>
             <button
@@ -260,7 +261,7 @@ export default function DayFood({ dayId, meal: mealParam, visitId }: { dayId: st
               }}
               className="h-10 shrink-0 rounded-xl bg-bg px-3.5 text-sm font-semibold text-text"
             >
-              ללו״ז
+              {T.DayFood.k5}
             </button>
           </div>
         </div>
@@ -310,7 +311,7 @@ function RestaurantCard({
   const strip = p.photos.length ? p.photos : [undefined]
   return (
     <li className={cx('flex flex-col overflow-hidden rounded-[20px] border', inDay ? 'border-accent bg-accent/6' : 'border-border bg-surface')}>
-      <button type="button" onClick={onOpen} className="flex h-[118px] gap-0.5" aria-label={`${p.name} – פרטים, תמונות וביקורות`}>
+      <button type="button" onClick={onOpen} className="flex h-[118px] gap-0.5" aria-label={T.DayFood.k4(p.name)}>
         {strip.map((ph, i) => (
           <StripPhoto key={ph ?? i} name={ph} />
         ))}
@@ -319,7 +320,7 @@ function RestaurantCard({
         <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-base font-semibold">{p.name}</span>
-            {kosher && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent">כשר</span>}
+            {kosher && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent">{T.DayFood.k3}</span>}
           </span>
           <span className="truncate text-xs text-muted">
             {p.rating ? (
@@ -350,7 +351,7 @@ function RestaurantCard({
         </button>
         {inDay ? (
           <span className="flex shrink-0 flex-col items-center gap-0.5">
-            <span aria-label="כבר בלו״ז" className="flex size-11 items-center justify-center rounded-[14px] bg-accent text-on-accent">
+            <span aria-label={T.DayFood.k2} className="flex size-11 items-center justify-center rounded-[14px] bg-accent text-on-accent">
               <Check size={20} aria-hidden="true" />
             </span>
             <span className="text-[11px] font-semibold text-accent">{inDay}</span>
@@ -358,7 +359,7 @@ function RestaurantCard({
         ) : (
           <button
             type="button"
-            aria-label={`הוספת ${p.name} לארוחה`}
+            aria-label={T.DayFood.k1(p.name)}
             onClick={onAdd}
             className="flex size-11 shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-accent text-accent hover:bg-accent/8"
           >

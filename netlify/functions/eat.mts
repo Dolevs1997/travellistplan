@@ -1,7 +1,8 @@
-import { eatNear, parseEat } from '../../server/places'
+import { eatNear, parseEat, setLang } from '../../server/places'
 
 /** GET /api/eat – restaurants and cafés near a point, for a meal or a kind of food (the key stays on the server) */
 export default async (req: Request) => {
+  setLang(new URL(req.url).searchParams.get('lang'))
   const key = process.env.GOOGLE_PLACES_KEY
   if (!key) return Response.json({ disabled: true }, { status: 503 })
   const q = parseEat(new URL(req.url).searchParams)

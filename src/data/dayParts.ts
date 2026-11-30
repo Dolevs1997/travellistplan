@@ -1,14 +1,15 @@
 import { dayStart, estimateTransit, fromMin, stopDuration, toMin } from './helpers'
 import type { Day, Stop } from './types'
+import { T } from '../i18n'
 
 /** Morning, afternoon and evening of a day: how the route screen groups places and where a new one goes */
 
 export type DayPart = 'morning' | 'noon' | 'evening'
 
 export const PARTS: { id: DayPart; label: string; hours: string; to: string }[] = [
-  { id: 'morning', label: 'בוקר', hours: 'עד 12:00', to: 'לבוקר' },
-  { id: 'noon', label: 'צהריים', hours: '⁦12:00–17:00⁩', to: 'לצהריים' },
-  { id: 'evening', label: 'ערב', hours: 'מ-17:00', to: 'לערב' },
+  { id: 'morning', label: T.dayParts.k8, hours: T.dayParts.k7, to: T.dayParts.k6 },
+  { id: 'noon', label: T.dayParts.k5, hours: '⁦12:00–17:00⁩', to: T.dayParts.k4 },
+  { id: 'evening', label: T.dayParts.k3, hours: T.dayParts.k2, to: T.dayParts.k1 },
 ]
 
 const NOON = 12 * 60

@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import { cx } from './ui'
 import type { RestaurantDetails } from '../data/eat'
 import { LANG } from '../data/placeLabels'
+import { T } from '../i18n'
 
 /* Shared pieces of the restaurant page and the place page */
 
@@ -37,7 +38,7 @@ export function LinkButton({ href, children }: { href: string; children: React.R
 
 export function Stars({ n }: { n: number }) {
   return (
-    <span className="text-base tracking-wider" aria-label={`${n.toFixed(1)} מתוך 5`}>
+    <span className="text-base tracking-wider" aria-label={T.PlaceParts.k4(n.toFixed(1))}>
       {[1, 2, 3, 4, 5].map((i) => (
         <span key={i} aria-hidden="true" className={i <= Math.round(n) ? 'text-[#E8A13A]' : 'text-border-strong'}>
           ★
@@ -71,10 +72,10 @@ export function Review({ review: rev }: { review: RestaurantDetails['reviews'][n
       <p className={cx('text-[13px] leading-relaxed whitespace-pre-line', !open && long && 'line-clamp-5')}>{rev.text}</p>
       {long && (
         <button type="button" onClick={() => setOpen((v) => !v)} className="self-start text-xs font-semibold text-accent">
-          {open ? 'פחות' : 'עוד'}
+          {open ? T.PlaceParts.k3 : T.PlaceParts.k2}
         </button>
       )}
-      {rev.translatedFrom && <span className="text-[11px] text-muted">תורגם מ{LANG[rev.translatedFrom] ?? rev.translatedFrom} · Google</span>}
+      {rev.translatedFrom && <span className="text-[11px] text-muted">{T.PlaceParts.k1}{LANG[rev.translatedFrom] ?? rev.translatedFrom} · Google</span>}
     </article>
   )
 }
