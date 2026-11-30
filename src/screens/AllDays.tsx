@@ -328,7 +328,7 @@ function StopMeta({ stop: s }: { stop: Stop }) {
   if (s.area && s.kind !== 'food') parts.push({ text: s.area.split(',')[0] })
   if (s.kind !== 'food') parts.push({ text: durationLabel(stopDuration(s)) })
   if (s.heritage) parts.push({ text: T.AllDays.k3 })
-  else if (s.kind === 'food') parts.push({ text: s.info?.description ?? KIND_LABEL[s.kind] })
+  else if (s.kind === 'food') parts.push({ text: s.info?.description || KIND_LABEL[s.kind] })
   if (s.needsBooking) parts.push({ text: s.booked ? T.AllDays.k2 : T.AllDays.k1, orange: !s.booked })
   return (
     <span className="truncate text-xs text-muted">

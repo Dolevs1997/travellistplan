@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './index.css'
 import App from './App.tsx'
+import EnglishPlaceNames from './components/EnglishPlaceNames.tsx'
 import { TripProvider } from './state/TripStore.tsx'
 import { APP_TITLE, DIR, LANG } from './i18n'
 
@@ -13,6 +14,7 @@ document.title = APP_TITLE
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <TripProvider>
+      <EnglishPlaceNames />
       <App />
     </TripProvider>
   </StrictMode>,
