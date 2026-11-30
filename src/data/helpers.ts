@@ -1,4 +1,5 @@
 import type { Day, Stop, StopKind, StopStatus, Transit, TransitMode, Trip } from './types'
+import { LOCALE, T, isEn } from '../i18n'
 
 export const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
@@ -14,6 +15,16 @@ export const fromMin = (min: number) => {
 
 /** Times step by 5 minutes so travel and visit lengths can be fine-tuned */
 const roundUpTo5 = (min: number) => Math.ceil(min / 5) * 5
+
+/** "1530", "15:30", "9.05" or "9" as minutes since midnight; null if it isn't a time */
+export function parseClock(text: string) {
+  const t = text.trim()
+  const m = t.match(/^(\d{1,2})[:.]?(\d{2})$/) ?? t.match(/^(\d{1,2})$/)
+  if (!m) return null
+  const hours = Number(m[1])
+  const minutes = Number(m[2] ?? 0)
+  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null
+}
 
 export const DEFAULT_DAY_START = '10:00'
 export const DEFAULT_DAY_END = '18:00'
@@ -103,7 +114,7 @@ export function isoRange(startIso: string, endIso: string) {
 /** "26.11" */
 export const shortDate = (iso: string) => {
   const [, m, d] = iso.split('-').map(Number)
-  return `${d}.${m}`
+  return isEn ? new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' }).format(new Date(`${iso}T12:00:00`)) : `${d}.${m}`
 }
 
 export interface FreeSlot {
@@ -123,34 +134,34 @@ export function freeSlot(day: Day): FreeSlot | null {
 
 export const slotPartLabel = (start: string) => {
   const m = toMin(start)
-  if (m < 12 * 60) return 'הבוקר'
-  if (m < 17 * 60) return 'אחר הצהריים'
-  return 'הערב'
+  if (m < 12 * 60) return T.helpers.k20
+  if (m < 17 * 60) return T.helpers.k19
+  return T.helpers.k18
 }
 
 /** "10:00–11:30" isolated as LTR so it doesn't flip inside Hebrew text. */
 export const timeRange = (a: string, b: string) => `⁦${a}–${b}⁩`
 
 const MODE_LABEL: Record<TransitMode, string> = {
-  walk: 'הליכה',
-  tram: 'טראם',
+  walk: T.helpers.k17,
+  tram: T.helpers.k16,
   bus: 'אוטובוס',
-  metro: 'מטרו',
+  metro: T.helpers.k15,
   train: 'רכבת',
-  car: 'נסיעה',
+  car: T.helpers.k14,
 }
 
 export const transitLabel = (t: Transit) =>
-  `${MODE_LABEL[t.mode]}${t.line ? ` ${t.line}` : ''} · ${t.minutes} דק׳`
+  T.helpers.k13(MODE_LABEL[t.mode], t.line ? ` ${t.line}` : '', t.minutes)
 
 export function durationLabel(min: number) {
-  if (min < 60) return `${min} דק׳`
-  if (min === 60) return 'שעה'
-  if (min === 90) return 'שעה וחצי'
-  if (min === 120) return 'שעתיים'
+  if (min < 60) return T.helpers.k12(min)
+  if (min === 60) return T.helpers.k11
+  if (min === 90) return T.helpers.k10
+  if (min === 120) return T.helpers.k9
   const h = Math.floor(min / 60)
   const rest = min % 60
-  return rest ? `${h}:${String(rest).padStart(2, '0')} שעות` : `${h} שעות`
+  return rest ? T.helpers.k8(h, String(rest).padStart(2, '0')) : T.helpers.k7(h)
 }
 
 export const stopDuration = (s: Stop) => toMin(s.end) - toMin(s.start)
@@ -161,10 +172,10 @@ const dm = (iso: string) => {
 }
 
 export const dayChipLabel = (day: Day, index: number) =>
-  day.stops.length === 0 ? `יום ${index + 1} · פנוי` : `יום ${index + 1} · ${dm(day.date)}`
+  day.stops.length === 0 ? T.helpers.k6(index + 1) : T.helpers.k5(index + 1, dm(day.date))
 
 export const formatDayLong = (iso: string) =>
-  new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T12:00:00`))
+  new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T12:00:00`))
 
 export function tripRange(trip: Trip) {
   const first = trip.days[0].date
@@ -179,10 +190,10 @@ export function daysUntil(iso: string, now = new Date()) {
 }
 
 export function countdownLabel(days: number) {
-  if (days > 1) return `בעוד ${days} ימים`
-  if (days === 1) return 'מחר'
-  if (days === 0) return 'היום'
-  return 'בטיול עכשיו'
+  if (days > 1) return T.helpers.k4(days)
+  if (days === 1) return T.helpers.k3
+  if (days === 0) return T.helpers.k2
+  return T.helpers.k1
 }
 
 export const tripStats = (trip: Trip) => ({

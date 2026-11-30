@@ -8,13 +8,14 @@ import { startWizard } from './TripWizard'
 import { destinationSub, useDestinationSearch } from '../data/useDestinationSearch'
 import { useCityPhoto } from '../data/cityPhoto'
 import { href, navigate } from '../router'
+import { T } from '../i18n'
 
 const greeting = () => {
   const h = new Date().getHours()
-  if (h < 12) return 'בוקר טוב'
-  if (h < 17) return 'צהריים טובים'
-  if (h < 21) return 'ערב טוב'
-  return 'לילה טוב'
+  if (h < 12) return T.Home.k45
+  if (h < 17) return T.Home.k44
+  if (h < 21) return T.Home.k43
+  return T.Home.k42
 }
 
 const planned = (t: Trip) => !!t.destination && t.days.length > 0
@@ -40,7 +41,7 @@ function tripLegs(trip: Trip) {
   return legs
 }
 
-const dayRange = (from: number, to: number) => (from === to ? `יום ${from}` : `ימים ${from}–${to}`)
+const dayRange = (from: number, to: number) => (from === to ? T.Home.k41(from) : T.Home.k40(from, to))
 
 export default function Home() {
   const { state, dispatch } = useTrip()
@@ -63,7 +64,7 @@ export default function Home() {
   const removeTrip = (t: Trip) => {
     dispatch({ type: 'deleteTrip', tripId: t.id })
     setDeleting(null)
-    flash(`הטיול ״${t.name}״ נמחק`)
+    flash(T.Home.k39(t.name))
   }
 
   const [notice, setNotice] = useState('')
@@ -77,9 +78,9 @@ export default function Home() {
       <div className="flex flex-col gap-[18px]">
         <ScreenHeader
           eyebrow={greeting()}
-          title="לאן הפעם?"
+          title={T.Home.k38}
           action={
-            <IconButton label="התראות" onClick={() => flash('אין התראות חדשות')}>
+            <IconButton label={T.Home.k37} onClick={() => flash(T.Home.k36)}>
               <Bell size={20} aria-hidden="true" />
             </IconButton>
           }
@@ -105,7 +106,7 @@ export default function Home() {
         {others.length > 0 && (
           <section className="flex flex-col gap-3" aria-labelledby="other-trips">
             <h2 id="other-trips" className="text-lg font-semibold">
-              {trip ? 'טיולים נוספים' : 'טיוטות'}
+              {trip ? T.Home.k35 : T.Home.k34}
             </h2>
             <ul className="flex flex-col gap-2">
               {others.map((t) => (
@@ -124,7 +125,7 @@ export default function Home() {
 
       {deleting && <ConfirmDelete trip={deleting} onConfirm={() => removeTrip(deleting)} onCancel={() => setDeleting(null)} />}
 
-      <Fab label="טיול חדש" onClick={newTrip}>
+      <Fab label={T.Home.k33} onClick={newTrip}>
         <Plus size={26} strokeWidth={2.25} aria-hidden="true" />
       </Fab>
       <BottomNav active="home" />
@@ -153,7 +154,7 @@ function DestinationSearch() {
       >
         <label className="flex h-[52px] items-center gap-2.5 rounded-2xl border border-border bg-surface px-4 text-muted focus-within:border-accent">
           <Search size={20} aria-hidden="true" />
-          <span className="sr-only">חיפוש יעד</span>
+          <span className="sr-only">{T.Home.k32}</span>
           <input
             type="search"
             value={q}
@@ -163,7 +164,7 @@ function DestinationSearch() {
             }}
             onFocus={() => setOpen(true)}
             onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-            placeholder="חפשו עיר, מדינה או מקום"
+            placeholder={T.Home.k31}
             role="combobox"
             aria-expanded={open && matches.length > 0}
             aria-controls={listId}
@@ -173,14 +174,14 @@ function DestinationSearch() {
         </label>
         {open && matches.length === 0 && (loading || noMatch) && (
           <p role="status" className="absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-card border border-border bg-surface px-4 py-3 text-[13px] text-muted shadow-[var(--float-shadow)]">
-            {loading ? 'מחפשים…' : hebrewMiss ? 'לא מצאנו בעברית. מקומות קטנים בחו״ל מוצאים באותיות לטיניות – למשל Porto Cervo.' : `לא מצאנו את "${query}".`}
+            {loading ? T.Home.k30 : hebrewMiss ? T.Home.k29 : T.Home.k28(query)}
           </p>
         )}
         {open && matches.length > 0 && (
           <ul
             id={listId}
             role="listbox"
-            aria-label="יעדים מתאימים"
+            aria-label={T.Home.k27}
             className="absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-card border border-border bg-surface shadow-[var(--float-shadow)]"
           >
             {matches.map((d) => (
@@ -216,13 +217,13 @@ function NextTripCard({ trip, onOpen, onEdit, onDelete }: { trip: Trip; onOpen: 
     <article className="overflow-hidden rounded-phone border border-border bg-surface shadow-[0_8px_24px_rgba(21,24,29,0.06)]">
       <div className="relative h-[196px] bg-map-bg">
         {showPhoto ? (
-          <img src={photo.src} alt={`תמונה של ${trip.destination?.name ?? 'היעד'}`} onError={() => setFailed(true)} className="size-full object-cover" />
+          <img src={photo.src} alt={T.Home.k47(trip.destination?.name ?? T.Home.k26)} onError={() => setFailed(true)} className="size-full object-cover" />
         ) : (
           <span className="flex size-full items-center justify-center bg-water text-accent" aria-hidden="true">
             <MapPin size={36} />
           </span>
         )}
-        <span className="absolute top-3 right-3 flex h-[30px] items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-semibold shadow-sm">
+        <span className="absolute top-3 start-3 flex h-[30px] items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-semibold shadow-sm">
           <span className="size-1.5 rounded-full bg-accent" />
           {countdownLabel(daysUntil(trip.days[0].date))}
         </span>
@@ -230,25 +231,25 @@ function NextTripCard({ trip, onOpen, onEdit, onDelete }: { trip: Trip; onOpen: 
       <div className="flex flex-col gap-3.5 p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-[11px] font-semibold text-accent">הטיול הבא</span>
+            <span className="text-[11px] font-semibold text-accent">{T.Home.k25}</span>
             <h2 className="truncate text-lg font-semibold">{trip.name}</h2>
             <span className="text-[13px] text-muted">
-              {tripRange(trip)} · {trip.days.length} ימים
+              {tripRange(trip)} · {trip.days.length} {T.Home.k24}
             </span>
           </div>
           <button
             type="button"
             onClick={onOpen}
-            aria-label={`פתיחת הטיול ${trip.name}`}
+            aria-label={T.Home.k23(trip.name)}
             className="flex size-11 shrink-0 items-center justify-center rounded-tile bg-accent text-on-accent transition-transform duration-200 ease-out hover:scale-105"
           >
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
         </div>
         <dl className="grid grid-cols-3 gap-2">
-          <Stat value={stats.stops} label="עצירות" />
-          <Stat value={stats.cities} label="ערים" />
-          <Stat value={stats.unplanned} label="ימים פנויים" orange />
+          <Stat value={stats.stops} label={T.Home.k22} />
+          <Stat value={stats.cities} label={T.Home.k21} />
+          <Stat value={stats.unplanned} label={T.Home.k20} orange />
         </dl>
         <TripActions name={trip.name} onEdit={onEdit} onDelete={onDelete} />
       </div>
@@ -264,10 +265,10 @@ function TripDestinations({ trip, onOpen }: { trip: Trip; onOpen: (legIndex: num
     <section className="flex flex-col gap-3" aria-labelledby="trip-dests">
       <div className="flex items-center justify-between">
         <h2 id="trip-dests" className="text-lg font-semibold">
-          היעדים בטיול
+          {T.Home.k19}
         </h2>
         <a href={href('/trip/schedule')} className="flex min-h-11 items-center text-[13px] font-medium text-accent">
-          לכל הימים
+          {T.Home.k18}
         </a>
       </div>
       <ul className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5">
@@ -323,17 +324,17 @@ function OtherTripRow({ trip: t, onOpen, onEdit, onDelete }: { trip: Trip; onOpe
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-base font-semibold">{t.name}</span>
           <span className={cx('truncate text-[13px]', t.destination ? 'text-muted' : 'text-accent-2')}>
-            {planned(t) ? `${tripRange(t)} · ${t.days.length} ימים` : 'עוד לא נבחר יעד'}
+            {planned(t) ? T.Home.k17(tripRange(t), t.days.length) : T.Home.k16}
           </span>
         </span>
-        {!t.destination && <Tag tone="muted">טיוטה</Tag>}
+        {!t.destination && <Tag tone="muted">{T.Home.k15}</Tag>}
       </button>
       {t.destination && (
-        <button type="button" aria-label={`עריכת הטיול ${t.name}`} onClick={onEdit} className={cx(icon, 'hover:bg-raised hover:text-text')}>
+        <button type="button" aria-label={T.Home.k14(t.name)} onClick={onEdit} className={cx(icon, 'hover:bg-raised hover:text-text')}>
           <Pencil size={18} aria-hidden="true" />
         </button>
       )}
-      <button type="button" aria-label={`מחיקת הטיול ${t.name}`} onClick={onDelete} className={cx(icon, 'hover:bg-[#B42318]/10 hover:text-[#B42318]')}>
+      <button type="button" aria-label={T.Home.k12(t.name)} onClick={onDelete} className={cx(icon, 'hover:bg-[#B42318]/10 hover:text-[#B42318]')}>
         <Trash2 size={18} aria-hidden="true" />
       </button>
     </div>
@@ -344,18 +345,18 @@ function OtherTripRow({ trip: t, onOpen, onEdit, onDelete }: { trip: Trip; onOpe
 function TripActions({ name, onEdit, onDelete }: { name: string; onEdit: () => void; onDelete: () => void }) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      <button type="button" onClick={onEdit} aria-label={`עריכת הטיול ${name}`} className="flex h-11 items-center justify-center gap-2 rounded-tile border border-border-strong bg-surface text-[14px] font-medium">
+      <button type="button" onClick={onEdit} aria-label={T.Home.k14(name)} className="flex h-11 items-center justify-center gap-2 rounded-tile border border-border-strong bg-surface text-[14px] font-medium">
         <Pencil size={16} className="text-accent" aria-hidden="true" />
-        עריכה
+        {T.Home.k13}
       </button>
       <button
         type="button"
         onClick={onDelete}
-        aria-label={`מחיקת הטיול ${name}`}
+        aria-label={T.Home.k12(name)}
         className="flex h-11 items-center justify-center gap-2 rounded-tile border border-border-strong bg-surface text-[14px] font-medium text-[#B42318]"
       >
         <Trash2 size={16} aria-hidden="true" />
-        מחיקה
+        {T.Home.k11}
       </button>
     </div>
   )
@@ -383,18 +384,18 @@ function ConfirmDelete({ trip, onConfirm, onCancel }: { trip: Trip; onConfirm: (
       >
         <div className="flex flex-col gap-1.5">
           <h2 id={titleId} className="text-lg font-bold">
-            למחוק את ״{trip.name}״?
+            {T.Home.k10}{trip.name}{T.Home.k9}
           </h2>
           <p className="text-[14px] leading-relaxed text-muted">
-            {trip.days.length ? `${trip.days.length} ימים${stops ? ` ו-${stops === 1 ? 'עצירה אחת' : `${stops} עצירות`}` : ''} יימחקו. ` : ''}אי אפשר לבטל את המחיקה.
+            {trip.days.length ? T.Home.k48(trip.days.length, stops ? T.Home.k46(stops === 1 ? T.Home.k8 : T.Home.k7(stops)) : '') : ''}{T.Home.k6}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button ref={cancelRef} type="button" onClick={onCancel} className="h-12 rounded-tile border border-border-strong bg-surface text-[15px] font-medium">
-            ביטול
+            {T.Home.k5}
           </button>
           <button type="button" onClick={onConfirm} className="h-12 rounded-tile bg-[#B42318] text-[15px] font-semibold text-white">
-            מחיקת הטיול
+            {T.Home.k4}
           </button>
         </div>
       </div>
@@ -410,12 +411,12 @@ function EmptyCard({ onNew }: { onNew: () => void }) {
         <Compass size={26} />
       </span>
       <div className="flex flex-col gap-1.5">
-        <h2 className="text-[17px] font-semibold">עוד לא נבחר יעד</h2>
-        <p className="max-w-[280px] text-[14px] leading-relaxed text-muted">חפשו יעד למעלה או התחילו טיול חדש, והטיול הבא שלכם יופיע כאן עם תמונה וספירה לאחור.</p>
+        <h2 className="text-[17px] font-semibold">{T.Home.k3}</h2>
+        <p className="max-w-[280px] text-[14px] leading-relaxed text-muted">{T.Home.k2}</p>
       </div>
       <button type="button" onClick={onNew} className="flex h-12 items-center gap-2 rounded-tile bg-accent px-5 text-[15px] font-semibold text-on-accent">
         <Plus size={18} aria-hidden="true" />
-        תכנון טיול חדש
+        {T.Home.k1}
       </button>
     </article>
   )

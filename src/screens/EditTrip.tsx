@@ -14,6 +14,7 @@ import { applyEdit, loadEditDraft, newDraft, routeChanged, saveEditDraft, clearE
 import type { Destination, TripBrief } from '../data/types'
 import { useTrip } from '../state/TripStore'
 import { href, navigate } from '../router'
+import { ARROW, T, tv } from '../i18n'
 
 /** How people get around inside a city (the edit screen's four choices) */
 export const CITY_MODES = ['ציבורית', 'רכב', 'מוניות', 'ברגל'] as const
@@ -105,16 +106,16 @@ export default function EditTrip() {
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col gap-3.5 px-5 pt-4 pb-10">
       <header className="flex items-center justify-between gap-3">
         <button type="button" onClick={cancel} className="flex h-11 min-w-11 items-center text-[15px] text-muted">
-          ביטול
+          {T.EditTrip.k47}
         </button>
-        <h1 className="text-lg font-bold">עריכת הטיול</h1>
+        <h1 className="text-lg font-bold">{T.EditTrip.k46}</h1>
         <button type="button" disabled={!canSave} onClick={() => save()} className="h-10 rounded-xl bg-accent px-4 text-[15px] font-semibold text-on-accent disabled:opacity-40">
-          שמירה
+          {T.EditTrip.k45}
         </button>
       </header>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-muted">שם הטיול</span>
+        <span className="text-[13px] font-medium text-muted">{T.EditTrip.k44}</span>
         <input
           type="text"
           value={draft.name}
@@ -125,11 +126,11 @@ export default function EditTrip() {
 
       <div className="grid grid-cols-2 gap-2">
         <label className={cx(box, 'relative flex h-16 flex-col justify-center gap-0.5 px-3.5 focus-within:border-accent')}>
-          <span className="text-xs text-muted">תאריכים</span>
-          <span className="text-[15px] font-semibold">{draft.start ? `${shortDate(draft.start)} – ${shortDate(end)}` : 'בחירה'}</span>
+          <span className="text-xs text-muted">{T.EditTrip.k43}</span>
+          <span className="text-[15px] font-semibold">{draft.start ? `${shortDate(draft.start)} – ${shortDate(end)}` : T.EditTrip.k29}</span>
           <input
             type="date"
-            aria-label="תאריך יציאה"
+            aria-label={T.EditTrip.k42}
             min={isoInDays(0)}
             value={draft.start}
             onChange={(e) => e.target.value && setDraft((d) => ({ ...d, start: e.target.value }))}
@@ -137,30 +138,30 @@ export default function EditTrip() {
           />
         </label>
         <button type="button" aria-expanded={who} onClick={() => setWho(!who)} className={cx(box, 'flex h-16 flex-col items-start justify-center gap-0.5 px-3.5 text-start')}>
-          <span className="text-xs text-muted">נוסעים</span>
+          <span className="text-xs text-muted">{T.EditTrip.k41}</span>
           <span className="text-[15px] font-semibold">
-            {b.adults} מבוגרים{b.children.length ? ` + ${b.children.length} ילדים` : ''}
+            {b.adults} {T.EditTrip.k38}{b.children.length ? T.EditTrip.k40(b.children.length) : ''}
           </span>
         </button>
       </div>
 
       {who && (
-        <section className="rounded-card border border-border bg-surface px-3.5 py-1" aria-label="נוסעים">
+        <section className="rounded-card border border-border bg-surface px-3.5 py-1" aria-label={T.EditTrip.k39}>
           <div className="flex items-center justify-between border-b border-border py-2">
-            <span className="text-[15px] font-medium">מבוגרים</span>
-            <RoundStepper value={b.adults} min={1} max={12} label="מבוגרים" onChange={(adults) => patchBrief({ adults, rooms: Math.max(1, Math.ceil(adults / 2)) })} />
+            <span className="text-[15px] font-medium">{T.EditTrip.k38}</span>
+            <RoundStepper value={b.adults} min={1} max={12} label={T.EditTrip.k37} onChange={(adults) => patchBrief({ adults, rooms: Math.max(1, Math.ceil(adults / 2)) })} />
           </div>
           <div className="flex items-center justify-between py-2">
-            <span className="text-[15px] font-medium">ילדים</span>
-            <RoundStepper value={b.children.length} min={0} max={8} label="ילדים" onChange={(n) => patchBrief({ children: Array.from({ length: n }, (_, i) => b.children[i] ?? 7) })} />
+            <span className="text-[15px] font-medium">{T.EditTrip.k36}</span>
+            <RoundStepper value={b.children.length} min={0} max={8} label={T.EditTrip.k35} onChange={(n) => patchBrief({ children: Array.from({ length: n }, (_, i) => b.children[i] ?? 7) })} />
           </div>
         </section>
       )}
 
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-base font-semibold">ערים, לילות והתניידות</h2>
-          <span className="text-xs text-muted">גררו לשינוי סדר</span>
+          <h2 className="text-base font-semibold">{T.EditTrip.k34}</h2>
+          <span className="text-xs text-muted">{T.EditTrip.k33}</span>
         </div>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -176,10 +177,10 @@ export default function EditTrip() {
                       >
                         <TrainFront size={16} aria-hidden="true" />
                         <span className="flex-1">
-                          מעבר {legs[i - 1].destination.name} ← {leg.destination.name}: {b.transfers?.[i - 1] ?? 'לבחירה'}
+                          {T.EditTrip.k32} {legs[i - 1].destination.name} {ARROW} {leg.destination.name}: {b.transfers?.[i - 1] ? tv(b.transfers[i - 1]) : T.EditTrip.k31}
                           {legDates[i].from && ` · ${shortDate(legDates[i].from)}`}
                         </span>
-                        <span className="font-semibold">{b.transfers?.[i - 1] ? 'שינוי' : 'בחירה'}</span>
+                        <span className="font-semibold">{b.transfers?.[i - 1] ? T.EditTrip.k30 : T.EditTrip.k29}</span>
                       </a>
                     </li>
                   )}
@@ -195,7 +196,7 @@ export default function EditTrip() {
                     canRemove={legs.length > 1}
                     replacing={replacing === leg.destination.id}
                     onReplace={() => (setAdding(false), setReplacing(replacing === leg.destination.id ? null : leg.destination.id))}
-                    picker={<AddCity onPick={(d) => replaceLeg(i, d)} onCancel={() => setReplacing(null)} autoFocus skip={ids} placeholder={`במה להחליף את ${leg.destination.name}?`} browseOpen />}
+                    picker={<AddCity onPick={(d) => replaceLeg(i, d)} onCancel={() => setReplacing(null)} autoFocus skip={ids} placeholder={T.EditTrip.k28(leg.destination.name)} browseOpen />}
                     onToVisit={i > 0 ? () => visitsUi.convertLeg(i) : undefined}
                   />
                   {visitsUi.cardsAfter(leg.destination.id)}
@@ -218,7 +219,7 @@ export default function EditTrip() {
           />
         ) : (
           <button type="button" onClick={() => (setReplacing(null), setAdding(true))} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-border-strong text-[14px] font-semibold text-accent">
-            + הוספת עיר
+            {T.EditTrip.k27}
           </button>
         )}
         {visitsUi.adder}
@@ -227,12 +228,12 @@ export default function EditTrip() {
 
       {tooLong && (
         <p role="alert" className="rounded-card border border-dashed border-accent-2 bg-accent-2/6 px-3 py-2 text-[13px] text-accent-2">
-          אפשר לתכנן עד {MAX_TRIP_DAYS} ימים בטיול אחד. הפחיתו כמה לילות.
+          {T.EditTrip.k26} {MAX_TRIP_DAYS} {T.EditTrip.k25}
         </p>
       )}
       {changed && lost > 0 && (
         <p role="alert" className="rounded-card border border-dashed border-accent-2 bg-accent-2/6 px-3 py-2 text-[13px] text-accent-2">
-          {lost === 1 ? 'עצירה אחת' : `${lost} עצירות`} של ימים או יעדים שיצאו מהטיול יימחקו בשמירה. אפשר ללחוץ ״ביטול״ כדי להשאיר הכול.
+          {lost === 1 ? T.EditTrip.k24 : T.EditTrip.k23(lost)} {T.EditTrip.k22}
         </p>
       )}
 
@@ -244,8 +245,8 @@ export default function EditTrip() {
       >
         <Route size={20} className="shrink-0 text-accent" aria-hidden="true" />
         <span className="flex flex-1 flex-col gap-0.5">
-          <span className="text-[15px] font-semibold">עריכת הימים והעצירות ידנית</span>
-          <span className="text-xs text-muted">{changed ? 'השינויים יישמרו קודם' : 'מה עושים בכל יום, ואיפה ישנים'}</span>
+          <span className="text-[15px] font-semibold">{T.EditTrip.k21}</span>
+          <span className="text-xs text-muted">{changed ? T.EditTrip.k20 : T.EditTrip.k19}</span>
         </span>
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
@@ -293,27 +294,27 @@ function CityCard({
     >
       <CityPhoto dest={dest} nights={nights} />
       <div className="flex items-center gap-2.5 px-3">
-        <button type="button" {...attributes} {...listeners} aria-label={`גרירה לשינוי סדר: ${dest.name}`} className="flex h-11 w-7 cursor-grab touch-none items-center justify-center text-muted">
+        <button type="button" {...attributes} {...listeners} aria-label={T.EditTrip.k18(dest.name)} className="flex h-11 w-7 cursor-grab touch-none items-center justify-center text-muted">
           <GripVertical size={16} aria-hidden="true" />
         </button>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-base font-semibold">{dest.name}</span>
           <span className="text-xs text-muted">{dates.from ? `${shortDate(dates.from)} – ${shortDate(dates.to)}` : dest.country}</span>
         </span>
-        <div className="flex items-center gap-0.5" role="group" aria-label={`לילות ב${dest.name}`}>
+        <div className="flex items-center gap-0.5" role="group" aria-label={T.EditTrip.k17(dest.name)}>
           {nights <= 1 && onToVisit ? (
-            <button type="button" aria-label={`${dest.name} לכמה שעות, בלי לינה`} title="כמה שעות, בלי לינה" onClick={onToVisit} className={cx(small, 'text-accent-2')}>
+            <button type="button" aria-label={T.EditTrip.k16(dest.name)} title={T.EditTrip.k15} onClick={onToVisit} className={cx(small, 'text-accent-2')}>
               <Clock size={16} aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" aria-label={`פחות לילות ב${dest.name}`} disabled={nights <= 1} onClick={() => onNights(nights - 1)} className={small}>
+            <button type="button" aria-label={T.EditTrip.k14(dest.name)} disabled={nights <= 1} onClick={() => onNights(nights - 1)} className={small}>
               <Minus size={16} aria-hidden="true" />
             </button>
           )}
           <span className="min-w-[42px] text-center text-sm font-semibold" aria-live="polite">
-            {nights === 1 ? 'לילה 1' : `${nights} לילות`}
+            {nights === 1 ? T.EditTrip.k2 : T.EditTrip.k1(nights)}
           </span>
-          <button type="button" aria-label={`עוד לילות ב${dest.name}`} disabled={nights >= 30} onClick={() => onNights(nights + 1)} className={small}>
+          <button type="button" aria-label={T.EditTrip.k13(dest.name)} disabled={nights >= 30} onClick={() => onNights(nights + 1)} className={small}>
             <Plus size={16} aria-hidden="true" />
           </button>
         </div>
@@ -322,17 +323,17 @@ function CityCard({
       <div className="grid grid-cols-2 gap-2 px-3">
         <button type="button" aria-expanded={replacing} onClick={onReplace} className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border-strong text-[13px] font-semibold">
           <RefreshCw size={14} aria-hidden="true" />
-          החלפת יעד
+          {T.EditTrip.k12}
         </button>
         <button
           type="button"
           disabled={!canRemove}
           onClick={onRemove}
-          aria-label={`מחיקת ${dest.name} מהטיול`}
+          aria-label={T.EditTrip.k11(dest.name)}
           className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border-strong text-[13px] font-semibold text-accent-2 disabled:opacity-40"
         >
           <Trash2 size={14} aria-hidden="true" />
-          מחיקת יעד
+          {T.EditTrip.k10}
         </button>
       </div>
       {replacing && <div className="px-3">{picker}</div>}
@@ -340,25 +341,25 @@ function CityCard({
       {lodging.index >= 0 ? (
         <a href={href(`/city/${lodging.index}`)} className="mx-3 flex items-center gap-2.5 rounded-[14px] border border-border bg-raised px-3 py-2.5">
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-sm font-semibold">לינה, התניידות ורכב ב{dest.name}</span>
+            <span className="text-sm font-semibold">{T.EditTrip.k9}{dest.name}</span>
             <span className="flex flex-wrap gap-1.5 text-xs">
               <span className={cx('flex items-center gap-1', lodging.name ? 'text-muted' : 'font-semibold text-accent-2')}>
                 <BedDouble size={13} aria-hidden="true" />
-                <bdi className="max-w-[150px] truncate">{lodging.name ?? 'אין לינה עדיין'}</bdi>
+                <bdi className="max-w-[150px] truncate">{lodging.name ?? T.EditTrip.k8}</bdi>
               </span>
               <span className="text-muted" aria-hidden="true">
                 ·
               </span>
               <span className={cx('flex items-center gap-1', mode === 'רכב' && !rental ? 'font-semibold text-accent-2' : 'text-muted')}>
                 {mode === 'רכב' && <Car size={13} aria-hidden="true" />}
-                {mode === 'רכב' ? (rental ? `רכב: ${rental}` : 'רכב – בלי חברה') : mode}
+                {mode === 'רכב' ? (rental ? T.EditTrip.k7(rental) : T.EditTrip.k6) : mode}
               </span>
             </span>
           </span>
           <ChevronLeft size={18} className="text-muted" aria-hidden="true" />
         </a>
       ) : (
-        <p className="mx-3 rounded-[14px] border border-dashed border-border-strong px-3 py-2.5 text-[13px] text-muted">שמרו את השינויים כדי לבחור לינה, התניידות ורכב ב{dest.name}</p>
+        <p className="mx-3 rounded-[14px] border border-dashed border-border-strong px-3 py-2.5 text-[13px] text-muted">{T.EditTrip.k5}{dest.name}</p>
       )}
     </li>
   )
@@ -371,17 +372,17 @@ function CityPhoto({ dest, nights }: { dest: Destination; nights: number }) {
   return (
     <div className="relative h-[150px] bg-water">
       {photo && !failed ? (
-        <img src={photo.src} alt={`תמונה של ${dest.name}`} onError={() => setFailed(true)} className="size-full object-cover" />
+        <img src={photo.src} alt={T.EditTrip.k4(dest.name)} onError={() => setFailed(true)} className="size-full object-cover" />
       ) : (
         <span className="flex size-full items-center justify-center text-accent" aria-hidden="true">
           <MapPin size={36} />
         </span>
       )}
-      <span className="absolute top-2.5 right-2.5 rounded-full bg-surface px-3 py-1 text-xs font-semibold shadow-sm">
-        {dest.kind === 'country' ? 'כל המדינה' : dest.country}
+      <span className="absolute top-2.5 start-2.5 rounded-full bg-surface px-3 py-1 text-xs font-semibold shadow-sm">
+        {dest.kind === 'country' ? T.EditTrip.k3 : dest.country}
       </span>
-      <span className="absolute top-2.5 left-2.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-on-accent shadow-sm">
-        {nights === 1 ? 'לילה 1' : `${nights} לילות`}
+      <span className="absolute top-2.5 end-2.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-on-accent shadow-sm">
+        {nights === 1 ? T.EditTrip.k2 : T.EditTrip.k1(nights)}
       </span>
     </div>
   )

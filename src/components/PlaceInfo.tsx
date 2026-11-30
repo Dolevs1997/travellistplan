@@ -6,6 +6,7 @@ import type { RestaurantDetails } from '../data/eat'
 import { ticketLinks, type Photo } from '../data/placeFull'
 import { FACT_LABEL } from '../data/placeLabels'
 import type { PlaceDetails } from '../data/places'
+import { T } from '../i18n'
 
 /* The parts of a place's page shared by a trip stop's page and any place's page (from the map) */
 
@@ -25,7 +26,7 @@ export function PlaceGallery({ photos, name, onBack, fallback }: { photos: Photo
           <div
             ref={strip}
             role="region"
-            aria-label={`תמונות של ${name}`}
+            aria-label={T.PlaceInfo.k23(name)}
             className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto"
             onScroll={(e) => {
               const i = Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth)
@@ -33,31 +34,31 @@ export function PlaceGallery({ photos, name, onBack, fallback }: { photos: Photo
             }}
           >
             {photos.map((p, i) => (
-              <img key={p.src} src={p.src} alt={`${name} – תמונה ${i + 1}`} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full shrink-0 snap-center object-cover" />
+              <img key={p.src} src={p.src} alt={T.PlaceInfo.k22(name, i + 1)} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full shrink-0 snap-center object-cover" />
             ))}
           </div>
         ) : (
           fallback
         )}
-        <button type="button" aria-label="חזרה" onClick={onBack} className="absolute top-3.5 right-3.5 z-10 flex size-[42px] items-center justify-center rounded-full bg-surface/94 text-text shadow">
+        <button type="button" aria-label={T.PlaceInfo.k21} onClick={onBack} className="absolute top-3.5 start-3.5 z-10 flex size-[42px] items-center justify-center rounded-full bg-surface/94 text-text shadow">
           <ArrowRight size={20} aria-hidden="true" />
         </button>
         {photos.length > 1 && (
-          <span className="absolute bottom-3 left-3 flex h-[26px] items-center gap-1.5 rounded-full bg-black/65 px-2.5 text-xs text-white">
+          <span className="absolute bottom-3 end-3 flex h-[26px] items-center gap-1.5 rounded-full bg-black/65 px-2.5 text-xs text-white">
             <Images size={13} aria-hidden="true" />
             {photo + 1} / {photos.length}
           </span>
         )}
         {current?.credit && (
-          <a href={current.creditUrl} target="_blank" rel="noopener noreferrer" className="absolute right-3.5 bottom-3.5 max-w-[55%] truncate text-[10px] text-white/90 drop-shadow">
-            תמונה: {current.credit}
+          <a href={current.creditUrl} target="_blank" rel="noopener noreferrer" className="absolute start-3.5 bottom-3.5 max-w-[55%] truncate text-[10px] text-white/90 drop-shadow">
+            {T.PlaceInfo.k20} {current.credit}
           </a>
         )}
       </div>
       {photos.length > 1 && (
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pt-2">
           {photos.map((p, i) => (
-            <button key={p.src} type="button" aria-label={`תמונה ${i + 1}`} aria-pressed={i === photo} onClick={() => show(i)} className="shrink-0">
+            <button key={p.src} type="button" aria-label={T.PlaceInfo.k19(i + 1)} aria-pressed={i === photo} onClick={() => show(i)} className="shrink-0">
               <img
                 src={p.thumb ?? p.src}
                 alt=""
@@ -100,23 +101,23 @@ export function PlaceSections({
   return (
     <>
       {(summary || wiki === undefined) && (
-        <section aria-label="על המקום" className="flex flex-col gap-2 px-4 pt-5">
-          <h2 className="text-[17px] font-bold">על המקום</h2>
+        <section aria-label={T.PlaceInfo.k18} className="flex flex-col gap-2 px-4 pt-5">
+          <h2 className="text-[17px] font-bold">{T.PlaceInfo.k17}</h2>
           {summary ? (
             <p className="text-[15px] leading-relaxed" lang={google?.summary ? 'he' : wiki?.summaryLang}>
               {summary}
             </p>
           ) : (
             <p role="status" className="text-sm text-muted">
-              טוענים מידע…
+              {T.PlaceInfo.k16}
             </p>
           )}
         </section>
       )}
 
       {wiki && (wiki.activities.length > 0 || wiki.tips.length > 0) && (
-        <section aria-label="מה יש לעשות" className="flex flex-col gap-2.5 px-4 pt-5">
-          <h2 className="text-[17px] font-bold">מה יש לעשות</h2>
+        <section aria-label={T.PlaceInfo.k15} className="flex flex-col gap-2.5 px-4 pt-5">
+          <h2 className="text-[17px] font-bold">{T.PlaceInfo.k14}</h2>
           <ul className="flex flex-col gap-2">
             {wiki.activities.map((a) => (
               <li key={a} className="flex items-start gap-2.5 rounded-2xl border border-border bg-surface px-3 py-2.5 text-sm">
@@ -135,12 +136,12 @@ export function PlaceSections({
       )}
 
       {tickets && (
-        <section ref={ticketsRef} aria-label="כרטיסים" className="flex scroll-mt-4 flex-col gap-2.5 px-4 pt-5">
-          <h2 className="text-[17px] font-bold">כרטיסים</h2>
+        <section ref={ticketsRef} aria-label={T.PlaceInfo.k13} className="flex scroll-mt-4 flex-col gap-2.5 px-4 pt-5">
+          <h2 className="text-[17px] font-bold">{T.PlaceInfo.k12}</h2>
           <div className="flex flex-col gap-2.5 rounded-[18px] border border-border bg-surface p-3.5">
             <p className="text-[13px] leading-relaxed text-muted">
-              {tickets.needsBooking ? 'למקום הזה כדאי להזמין כרטיסים מראש. ' : 'לא בכל מקום צריך כרטיס – כדאי לבדוק באתר הרשמי. '}
-              מחירים וזמינות לתאריך שלכם – באתרים האלה.
+              {tickets.needsBooking ? T.PlaceInfo.k11 : T.PlaceInfo.k10}
+              {T.PlaceInfo.k9}
             </p>
             <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
               {ticketLinks(tickets.name, tickets.city, tickets.website).map((l) => (
@@ -157,7 +158,7 @@ export function PlaceSections({
                 className={cx('flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold', tickets.booked ? 'bg-accent text-on-accent' : 'border border-border-strong')}
               >
                 <Check size={16} aria-hidden="true" />
-                {tickets.booked ? 'הכרטיסים הוזמנו' : 'סימון שהזמנתי כרטיסים'}
+                {tickets.booked ? T.PlaceInfo.k8 : T.PlaceInfo.k7}
               </button>
             )}
           </div>
@@ -165,8 +166,8 @@ export function PlaceSections({
       )}
 
       {(facts.length > 0 || (wiki?.facts.length ?? 0) > 0) && (
-        <section aria-label="כדאי לדעת" className="flex flex-col gap-2.5 px-4 pt-5">
-          <h2 className="text-[17px] font-bold">כדאי לדעת</h2>
+        <section aria-label={T.PlaceInfo.k6} className="flex flex-col gap-2.5 px-4 pt-5">
+          <h2 className="text-[17px] font-bold">{T.PlaceInfo.k5}</h2>
           {facts.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {facts.map(([k, label]) => (
@@ -187,12 +188,12 @@ export function PlaceSections({
       )}
 
       {google && (google.rating || google.reviews.length > 0) && (
-        <section aria-label="דירוג וביקורות" className="flex flex-col gap-2.5 px-4 pt-5">
+        <section aria-label={T.PlaceInfo.k4} className="flex flex-col gap-2.5 px-4 pt-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-[17px] font-bold">דירוג וביקורות</h2>
+            <h2 className="text-[17px] font-bold">{T.PlaceInfo.k3}</h2>
             {google.mapsUrl && (
               <a href={google.mapsUrl} target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold text-accent">
-                כל הביקורות בגוגל
+                {T.PlaceInfo.k2}
               </a>
             )}
           </div>
@@ -201,7 +202,7 @@ export function PlaceSections({
               <b className="text-[38px] leading-none font-bold">{google.rating.toFixed(1)}</b>
               <span className="flex flex-col gap-1">
                 <Stars n={google.rating} />
-                <span className="text-xs text-muted">{(google.ratingCount ?? 0).toLocaleString('en-US')} ביקורות בגוגל</span>
+                <span className="text-xs text-muted">{(google.ratingCount ?? 0).toLocaleString('en-US')} {T.PlaceInfo.k1}</span>
               </span>
             </div>
           ) : null}

@@ -1,6 +1,7 @@
 import type { Action } from '../state/TripStore'
 import type { Destination, PlaceInfo, StopKind, Trip } from './types'
 import { dayDestination, shortDate } from './helpers'
+import { T } from '../i18n'
 
 /**
  * Changes the AI assistant proposes. Nothing is applied until the user approves the whole proposal
@@ -141,30 +142,30 @@ export function planActions(trip: Trip, op: PlanOp): Action[] {
 
 const dayLabel = (trip: Trip, n: number) => {
   const d = trip.days[n - 1]
-  return d ? `יום ${n} (⁦${shortDate(d.date)}⁩)` : `יום ${n}`
+  return d ? T.aiPlan.k12(n, shortDate(d.date)) : T.aiPlan.k11(n)
 }
 
 /** Hebrew line for the approval card */
 export function describeOp(trip: Trip, op: PlanOp): string {
   switch (op.op) {
     case 'setup_trip':
-      return `${trip.days.length ? 'בניית הטיול מחדש (הימים הקיימים יוחלפו)' : 'יצירת הטיול'}: ${op.name}, ⁦${shortDate(op.start_date)} – ${shortDate(op.end_date)}⁩`
+      return `${trip.days.length ? T.aiPlan.k10 : T.aiPlan.k9}: ${op.name}, ⁦${shortDate(op.start_date)} – ${shortDate(op.end_date)}⁩`
     case 'set_destination':
       return op.day === op.to_day
-        ? `${dayLabel(trip, op.day)} ב${op.name}`
-        : `ימים ⁦${op.day}–${op.to_day}⁩ ב${op.name}`
+        ? T.aiPlan.k8(dayLabel(trip, op.day), op.name)
+        : T.aiPlan.k7(op.day, op.to_day, op.name)
     case 'add_stop':
-      return `הוספה ל${dayLabel(trip, op.day)}: ${op.name}${op.minutes ? ` · ${op.minutes} דק׳` : ''}`
+      return T.aiPlan.k13(dayLabel(trip, op.day), op.name, op.minutes ? T.aiPlan.k6(op.minutes) : '')
     case 'remove_stop':
-      return `הסרה מ${dayLabel(trip, op.day)}: ${op.name}`
+      return T.aiPlan.k5(dayLabel(trip, op.day), op.name)
     case 'clear_day':
-      return `ניקוי כל המקומות ב${dayLabel(trip, op.day)}`
+      return T.aiPlan.k4(dayLabel(trip, op.day))
     case 'set_day_hours':
-      return `שעות ${dayLabel(trip, op.day)}: ⁦${op.start}–${op.end}⁩`
+      return T.aiPlan.k3(dayLabel(trip, op.day), op.start, op.end)
     case 'add_lodging':
-      return `לינה: ${op.name}${op.area ? `, ${op.area}` : ''} · ⁦${shortDate(op.check_in)} – ${shortDate(op.check_out)}⁩`
+      return T.aiPlan.k2(op.name, op.area ? `, ${op.area}` : '', shortDate(op.check_in), shortDate(op.check_out))
     case 'add_restaurant':
-      return `מסעדה שמורה: ${op.name}${op.cuisine ? ` (${op.cuisine})` : ''}${op.day ? ` · ${dayLabel(trip, op.day)}` : ''}`
+      return T.aiPlan.k1(op.name, op.cuisine ? ` (${op.cuisine})` : '', op.day ? ` · ${dayLabel(trip, op.day)}` : '')
   }
 }
 

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { RotateCcw } from 'lucide-react'
+import { estimateTransit } from '../data/helpers'
 import type { Day, Stop } from '../data/types'
 import { useTrip } from '../state/TripStore'
 import { cx } from './ui'
+import { T } from '../i18n'
 
 const UNDO_MS = 6000
 
@@ -18,12 +20,22 @@ export function useRemoveWithUndo(position: 'top' | 'bottom' = 'bottom') {
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const remove = (day: Day, stopId: string) => {
+  /** With `keepTimes`, the other places keep their times (only the travel between them is updated) */
+  const remove = (day: Day, stopId: string, keepTimes = false) => {
     const stop = day.stops.find((s) => s.id === stopId)
     if (!stop) return
     window.clearTimeout(timer.current)
     setPending({ dayId: day.id, stops: day.stops, name: stop.name })
-    dispatch({ type: 'removeStop', stopId })
+    if (keepTimes) {
+      const rest = day.stops.filter((s) => s.id !== stopId)
+      const stops = rest.map((s, i) => {
+        if (rest[i + 1]) return { ...s, transitToNext: estimateTransit(s, rest[i + 1]) }
+        const last = { ...s }
+        delete last.transitToNext
+        return last
+      })
+      dispatch({ type: 'setDayStops', dayId: day.id, stops })
+    } else dispatch({ type: 'removeStop', stopId })
     timer.current = window.setTimeout(() => setPending(null), UNDO_MS)
   }
 
@@ -47,11 +59,11 @@ export function useRemoveWithUndo(position: 'top' | 'bottom' = 'bottom') {
       {pending && (
         <div className="pointer-events-auto flex min-h-12 w-full items-center gap-3 rounded-2xl bg-text px-4 py-2 text-[14px] text-bg shadow-[var(--float-shadow)]">
           <span className="min-w-0 flex-1 truncate" dir="auto">
-            {pending.name} הוסר מהלו״ז
+            {pending.name} {T.UndoRemove.k2}
           </span>
           <button type="button" onClick={undo} className="flex h-10 shrink-0 items-center gap-1.5 rounded-tile border border-current/30 px-3 font-semibold underline-offset-2 hover:underline">
             <RotateCcw size={16} aria-hidden="true" />
-            ביטול
+            {T.UndoRemove.k1}
           </button>
         </div>
       )}

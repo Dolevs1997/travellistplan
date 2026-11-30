@@ -1,4 +1,5 @@
 import type { Destination } from './types'
+import { T } from '../i18n'
 
 /**
  * World-wide city search via the Open-Meteo geocoding API (free, no key, non-commercial use).
@@ -28,7 +29,7 @@ const AREA_CODES = new Set(['ISL', 'ISLS', 'ADM1', 'ADM2', 'RGN', 'PEN', 'AREA',
 const COUNTRY_CODES = new Set(['PCLI', 'PCLD', 'PCLS', 'PCLF', 'PCL'])
 
 /** Shown under the name so an island or region isn't mistaken for a town */
-const KIND_LABEL: Record<string, string> = { PCLI: 'מדינה', PCLD: 'מדינה', PCLS: 'מדינה', PCLF: 'מדינה', PCL: 'מדינה', ISL: 'אי', ISLS: 'קבוצת איים', ADM1: 'מחוז', ADM2: 'מחוז', RGN: 'אזור', PEN: 'חצי אי', AREA: 'אזור' }
+const KIND_LABEL: Record<string, string> = { PCLI: T.citySearch.k6, PCLD: T.citySearch.k6, PCLS: T.citySearch.k6, PCLF: T.citySearch.k6, PCL: T.citySearch.k6, ISL: T.citySearch.k5, ISLS: T.citySearch.k4, ADM1: T.citySearch.k3, ADM2: T.citySearch.k3, RGN: T.citySearch.k1, PEN: T.citySearch.k2, AREA: T.citySearch.k1 }
 
 const isPlace =(code?: string) => !code || code.startsWith('PPL') || AREA_CODES.has(code)
 

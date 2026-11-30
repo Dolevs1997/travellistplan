@@ -1,7 +1,8 @@
-import { lookupPlace, parseQuery } from '../../server/places'
+import { lookupPlace, parseQuery, setLang } from '../../server/places'
 
 /** GET /api/place?name=&lat=&lng= – Google Places details for one place (the key stays on the server) */
 export default async (req: Request) => {
+  setLang(new URL(req.url).searchParams.get('lang'))
   const key = process.env.GOOGLE_PLACES_KEY
   if (!key) return Response.json({ disabled: true }, { status: 503 })
   const q = parseQuery(new URL(req.url).searchParams)

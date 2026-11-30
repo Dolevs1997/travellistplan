@@ -19,6 +19,7 @@ import EditTrip from './screens/EditTrip'
 import Transfer from './screens/Transfer'
 import CarRental from './screens/CarRental'
 import BuildOwn from './screens/BuildOwn'
+import AutoBuild from './screens/AutoBuild'
 import Lodging from './screens/Lodging'
 import City from './screens/City'
 import Overview from './screens/Overview'
@@ -57,6 +58,8 @@ export default function App() {
       return tripScreen(<City key={param} legIndex={Number(param) || 0} />)
     case 'lodging':
       return tripScreen(<Lodging key={param} legIndex={Number(param) || 0} />)
+    case 'building':
+      return state.hasActiveTrip ? <AutoBuild key={state.trip.id} /> : <TripWizard />
     case 'build':
       return tripScreen(<BuildOwn key={state.trip.id} />, 'schedule')
     case 'budget':

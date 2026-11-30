@@ -5,6 +5,8 @@ import { mockTrip } from '../data/mockTrip'
 import { DEFAULT_VISIT, dayStart, estimateTransit, fromMin, insertStop, isoRange, nextStartAfter, reflowFrom, stopDuration, toMin } from '../data/helpers'
 import { mergeKeepingVisits, syncVisitStops } from '../data/visits'
 import type { Activity, Day, Destination, Expense, Lodging, PlaceInfo, SavedRestaurant, Stop, Transit, Trip, TripBrief, TripExtras } from '../data/types'
+import { T } from '../i18n'
+import { localizeTrip } from '../i18n/localizeTrip'
 
 /** What screens read: the active trip plus UI state */
 export interface State {
@@ -55,6 +57,8 @@ export type Action =
   /** The route screen's drag between parts of the day, and its undo */
   | { type: 'setDayStops'; dayId: string; stops: Stop[] }
   | { type: 'setStopMinutes'; stopId: string; minutes: number }
+  /** A place's name in another language (from Google); `from` is the old name, for areas named after it */
+  | { type: 'renameStop'; stopId: string; from: string; name: string; area?: string; description?: string }
   | { type: 'setTransit'; stopId: string; transit: Transit }
   | { type: 'removeStop'; stopId: string }
   | { type: 'restoreDayStops'; dayId: string; stops: Stop[] }
@@ -89,7 +93,7 @@ function load(): Store {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Omit<Store, 'selectedStopId'>
-      if (parsed?.trips?.length) return { ...parsed, selectedStopId: null }
+      if (parsed?.trips?.length) return { ...parsed, trips: parsed.trips.map(localized), selectedStopId: null }
     }
     // v2 opened the sample trip by default: keep the user's trips, but don't leave the sample open
     const v2 = localStorage.getItem(V2_KEY)
@@ -146,16 +150,23 @@ function withDates(trip: Trip, startDate: string, endDate: string): Trip {
 }
 
 /** "טיול לליסבון ופורטו": rebuilt from the legs, unless the user renamed the trip */
+/** Names the app wrote, in the current language (see localizeTrip) */
+const CATEGORY_LABELS = Object.fromEntries(mockTrip.budget.categories.map((c) => [c.id, c.label]))
+function localized(trip: Trip): Trip {
+  const t = localizeTrip(trip, CATEGORY_LABELS)
+  return { ...t, name: autoName(t) }
+}
+
 function autoName(trip: Trip) {
-  if (!/^טיול ל/.test(trip.name)) return trip.name
+  if (!/^(טיול ל|Trip to )/.test(trip.name)) return trip.name
   const names: string[] = []
   for (const d of trip.days) {
     const n = (d.destination ?? trip.destination)?.name
     if (n && !names.includes(n)) names.push(n)
   }
   if (!names.length) return trip.name
-  const joined = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} ו${names[names.length - 1]}`
-  return `טיול ל${joined}`
+  const joined = names.length === 1 ? names[0] : T.TripStore.k3(names.slice(0, -1).join(', '), names[names.length - 1])
+  return T.TripStore.k2(joined)
 }
 
 const mapDay = (trip: Trip, dayId: string, fn: (d: Day) => Day): Trip => ({
@@ -254,7 +265,7 @@ function tripReducer(trip: Trip, action: Action): { trip: Trip; selectedStopId?:
     case 'setupTrip': {
       const { destination, startDate, endDate, extras } = action
       // Activities/restaurants picked during setup refer to days by date; map them to the new day ids
-      const base = withDates({ ...trip, name: `טיול ל${destination.name}`, destination, days: [] }, startDate, endDate)
+      const base = withDates({ ...trip, name: T.TripStore.k2(destination.name), destination, days: [] }, startDate, endDate)
       return { trip: { ...base, ...extras } }
     }
     case 'setRoute': {
@@ -360,6 +371,18 @@ function tripReducer(trip: Trip, action: Action): { trip: Trip; selectedStopId?:
       }
       return { trip: mapDay(trip, action.dayId, (d) => ({ ...d, stops: insertStop(d.stops, Math.max(0, Math.min(action.index, d.stops.length)), stop).stops })) }
     }
+    case 'renameStop': {
+      const named = mapDayOfStop(trip, action.stopId, (d) => ({
+        ...d,
+        stops: d.stops.map((s) =>
+          s.id === action.stopId
+            ? { ...s, name: action.name, area: action.area ?? s.area, info: s.info && { ...s.info, name: action.name, address: action.area ?? s.info.address, description: action.description ?? s.info.description } }
+            : s,
+        ),
+      }))
+      const stays = named.brief?.stays?.map((x) => (x && x.label.includes(action.from) ? { ...x, label: x.label.replace(action.from, action.name) } : x))
+      return { trip: stays ? { ...named, brief: { ...named.brief!, stays } } : named }
+    }
     case 'setDayStops':
       return { trip: mapDay(trip, action.dayId, (d) => ({ ...d, stops: action.stops })) }
     case 'setStopMinutes':
@@ -437,7 +460,7 @@ function reducer(store: Store, action: Action): Store {
     case 'selectStop':
       return { ...store, selectedStopId: action.stopId }
     case 'createTrip': {
-      const trip: Trip = { id: action.id, name: 'טיול חדש', destination: null, days: [], budget: newBudget() }
+      const trip: Trip = { id: action.id, name: T.TripStore.k1, destination: null, days: [], budget: newBudget() }
       return { trips: [...store.trips, trip], activeTripId: trip.id, activeDayId: '', selectedStopId: null }
     }
     case 'setActiveTrip': {

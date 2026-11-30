@@ -1,7 +1,8 @@
-import { parseSpot, placeSpot } from '../../server/places'
+import { parseSpot, placeSpot, setLang } from '../../server/places'
 
 /** GET /api/spot?id=&session= – where a picked suggestion is (the key stays on the server) */
 export default async (req: Request) => {
+  setLang(new URL(req.url).searchParams.get('lang'))
   const key = process.env.GOOGLE_PLACES_KEY
   if (!key) return Response.json({ disabled: true }, { status: 503 })
   const q = parseSpot(new URL(req.url).searchParams)

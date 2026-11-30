@@ -21,12 +21,13 @@ import { findVisit, nextInVisit } from '../data/visits'
 import type { Day } from '../data/types'
 import { navigate } from '../router'
 import { useTrip } from '../state/TripStore'
+import { T } from '../i18n'
 
 const roundUp5 = (m: number) => Math.ceil(m / 5) * 5
 /** "ממנזר…", but "מ-MAAT" before a name in Latin letters; long names are cut at their dash */
 const fromName = (name: string) => {
   const short = name.split(/ [–-] /)[0]
-  return /^[\u0590-\u05FF]/.test(short) ? `מ${short}` : `מ-${short}`
+  return /^[\u0590-\u05FF]/.test(short) ? T.AddPlaces.k60(short) : T.AddPlaces.k59(short)
 }
 
 /** Where a place would go on a day if added "after the last stop" */
@@ -89,7 +90,7 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
   if (!day || !area) {
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 px-5 pt-16 text-center">
-        <p className="text-muted">אין ימים בטיול הזה.</p>
+        <p className="text-muted">{T.AddPlaces.k58}</p>
       </div>
     )
   }
@@ -117,34 +118,34 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
   return (
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col pb-28">
       <header className="flex items-center gap-2.5 px-3.5 pt-3.5">
-        <IconButton label="חזרה" onClick={back}>
+        <IconButton label={T.AddPlaces.k57} onClick={back}>
           <ArrowRight size={20} aria-hidden="true" />
         </IconButton>
         <div className="flex min-w-0 flex-col">
           <h1 className="truncate text-xl font-bold">
             {visit ? (
               <>
-                מקומות ב-<bdi>{visit.visit.destination.name}</bdi>
+                {T.AddPlaces.k56}<bdi>{visit.visit.destination.name}</bdi>
               </>
             ) : (
-              `הוספת מקומות ליום ${dayIndex + 1}`
+              T.AddPlaces.k55(dayIndex + 1)
             )}
           </h1>
           <span className="truncate text-xs text-muted">
             {visit ? (
               <>
-                יום {dayIndex + 1} · ביקור {timeRange(fromMin(visit.arrive), fromMin(visit.depart))}
+                {T.AddPlaces.k16} {dayIndex + 1} {T.AddPlaces.k54} {timeRange(fromMin(visit.arrive), fromMin(visit.depart))}
               </>
             ) : (
               <>
-                {shortDate(day.date)} · {dayPlace(day)} · פנוי מ-{freeFrom} עד {dayEnd(day)}
+                {shortDate(day.date)} · {dayPlace(day)} {T.AddPlaces.k53}{freeFrom} {T.AddPlaces.k52} {dayEnd(day)}
               </>
             )}
           </span>
         </div>
       </header>
 
-      <div role="group" aria-label="יום" className="no-scrollbar flex gap-1.5 overflow-x-auto px-3.5 pt-3">
+      <div role="group" aria-label={T.AddPlaces.k51} className="no-scrollbar flex gap-1.5 overflow-x-auto px-3.5 pt-3">
         {!visit && trip.days.map((d, i) => (
           <button
             key={d.id}
@@ -153,30 +154,30 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
             onClick={() => setActiveId(d.id)}
             className={cx('h-8 shrink-0 rounded-[10px] px-3 text-xs', d.id === day.id ? 'bg-accent font-semibold text-on-accent' : 'bg-raised font-medium text-muted')}
           >
-            יום {i + 1} · {d.stops.length ? dayPlace(d) : 'פנוי'}
+            {T.AddPlaces.k16} {i + 1} · {d.stops.length ? dayPlace(d) : T.AddPlaces.k14}
           </button>
         ))}
       </div>
 
       <label className="mx-3.5 mt-3 flex h-12 items-center gap-2.5 rounded-[14px] border border-border bg-surface px-3.5 focus-within:border-accent">
         <Search size={17} className="shrink-0" aria-hidden="true" />
-        <span className="sr-only">חיפוש מקום</span>
+        <span className="sr-only">{T.AddPlaces.k50}</span>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="חפשו מקום, מסעדה או אטרקציה"
+          placeholder={T.AddPlaces.k49}
           className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
           enterKeyHint="search"
         />
         {q && (
-          <button type="button" aria-label="ניקוי" onClick={() => setQ('')} className="flex size-7 shrink-0 items-center justify-center rounded-full bg-raised text-muted">
+          <button type="button" aria-label={T.AddPlaces.k48} onClick={() => setQ('')} className="flex size-7 shrink-0 items-center justify-center rounded-full bg-raised text-muted">
             <X size={14} aria-hidden="true" />
           </button>
         )}
       </label>
 
       {!query && (
-        <div role="group" aria-label="קטגוריה" className="no-scrollbar flex gap-2 overflow-x-auto px-3.5 pt-3 pb-0.5">
+        <div role="group" aria-label={T.AddPlaces.k47} className="no-scrollbar flex gap-2 overflow-x-auto px-3.5 pt-3 pb-0.5">
           {cats.map((c) => (
             <button
               key={c.id}
@@ -196,39 +197,39 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
         </div>
       )}
 
-      <section aria-label={query ? 'תוצאות חיפוש' : 'מקומות מומלצים'} className="flex flex-col gap-2 px-3.5 pt-3.5">
+      <section aria-label={query ? T.AddPlaces.k46 : T.AddPlaces.k45} className="flex flex-col gap-2 px-3.5 pt-3.5">
         <div className="mb-0.5 flex flex-col gap-0.5">
-          <h2 className="text-[17px] font-bold">{query ? `תוצאות עבור "${query}"` : cat === 'top' ? (day.stops.length ? 'מומלץ ליד המסלול שלכם' : `מומלץ ב${dayPlace(day)}`) : cats.find((c) => c.id === cat)?.label}</h2>
+          <h2 className="text-[17px] font-bold">{query ? T.AddPlaces.k44(query) : cat === 'top' ? (day.stops.length ? T.AddPlaces.k43 : T.AddPlaces.k42(dayPlace(day))) : cats.find((c) => c.id === cat)?.label}</h2>
           <span className="text-xs text-muted">
-            {day.stops.length ? `מקומות מדורגים במרחק קצר מהעצירות של יום ${dayIndex + 1}` : `מקומות מדורגים ב${dayPlace(day)}`}
+            {day.stops.length ? T.AddPlaces.k41(dayIndex + 1) : T.AddPlaces.k40(dayPlace(day))}
           </span>
         </div>
 
         {!exploreAvailable() ? (
-          <p className="rounded-card bg-raised p-4 text-sm text-muted">ההמלצות דורשות חיבור ל-Google Places, שלא מוגדר כאן. אפשר להוסיף מקומות בבנייה העצמית של המסלול.</p>
+          <p className="rounded-card bg-raised p-4 text-sm text-muted">{T.AddPlaces.k39}</p>
         ) : places === null ? (
           <p role="status" className="py-6 text-center text-sm text-muted">
-            מחפשים מקומות…
+            {T.AddPlaces.k38}
           </p>
         ) : failed ? (
-          <p className="py-6 text-center text-sm text-muted">לא הצלחנו לטעון מקומות כרגע. נסו שוב בעוד רגע.</p>
+          <p className="py-6 text-center text-sm text-muted">{T.AddPlaces.k37}</p>
         ) : list.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">{query ? `לא מצאנו את "${query}" באזור.` : 'לא מצאנו מקומות מהסוג הזה באזור.'}</p>
+          <p className="py-6 text-center text-sm text-muted">{query ? T.AddPlaces.k36(query) : T.AddPlaces.k35}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {list.map(({ p, near, inTrip }) => (
               <PlaceRow
                 key={p.id}
                 place={p}
-                near={near && near.km > 0.02 ? `${near.km > 2 ? `${Math.round(near.km * 10) / 10} ק״מ` : `${near.minutes} דק׳ הליכה`} ${fromName(near.name)}` : near ? `ליד ${near.name.split(/ [–-] /)[0]}` : undefined}
-                inTrip={inTrip ? (inTrip.dayIndex === dayIndex ? inTrip.stop.start : `יום ${inTrip.dayIndex + 1}`) : undefined}
+                near={near && near.km > 0.02 ? `${near.km > 2 ? T.AddPlaces.k34(Math.round(near.km * 10) / 10) : T.AddPlaces.k33(near.minutes)} ${fromName(near.name)}` : near ? T.AddPlaces.k32(near.name.split(/ [–-] /)[0]) : undefined}
+                inTrip={inTrip ? (inTrip.dayIndex === dayIndex ? inTrip.stop.start : T.AddPlaces.k31(inTrip.dayIndex + 1)) : undefined}
                 onOpen={() => setOpen(p)}
                 onAdd={() => quickAdd(p)}
               />
             ))}
           </ul>
         )}
-        {list.length > 0 && <p className="pt-1 text-[11px] text-muted">דירוגים, תמונות ושעות פתיחה: Google</p>}
+        {list.length > 0 && <p className="pt-1 text-[11px] text-muted">{T.AddPlaces.k30}</p>}
       </section>
 
       {lastAdded && (
@@ -236,8 +237,8 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
           <div role="status" className="flex items-center gap-2.5 rounded-[18px] bg-text py-2.5 ps-4 pe-2.5 text-bg shadow-[0_10px_28px_rgba(21,24,29,0.25)]">
             <span className="flex min-w-0 flex-1 flex-col gap-px">
               <span className="text-sm font-semibold">
-                {added.length === 1 ? 'נוסף מקום אחד' : `נוספו ${added.length} מקומות`}
-                {added.every((a) => a.dayIndex === lastAdded.dayIndex) ? ` ליום ${lastAdded.dayIndex + 1}` : ''}
+                {added.length === 1 ? T.AddPlaces.k29 : T.AddPlaces.k28(added.length)}
+                {added.every((a) => a.dayIndex === lastAdded.dayIndex) ? T.AddPlaces.k27(lastAdded.dayIndex + 1) : ''}
               </span>
               <span className="truncate text-xs opacity-75">
                 {lastAdded.name} · {timeRange(lastAdded.start, lastAdded.end)}
@@ -251,7 +252,7 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
               }}
               className="h-10 shrink-0 rounded-xl bg-bg px-3.5 text-sm font-semibold text-text"
             >
-              ללו״ז
+              {T.AddPlaces.k26}
             </button>
           </div>
         </div>
@@ -336,7 +337,7 @@ function PlaceRow({
       </button>
       {inTrip ? (
         <span className="flex shrink-0 flex-col items-center gap-0.5">
-          <span aria-label="כבר בטיול" className="flex size-11 items-center justify-center rounded-[14px] bg-accent text-on-accent">
+          <span aria-label={T.AddPlaces.k25} className="flex size-11 items-center justify-center rounded-[14px] bg-accent text-on-accent">
             <Check size={20} aria-hidden="true" />
           </span>
           <span className="text-[11px] font-semibold text-accent">{inTrip}</span>
@@ -344,7 +345,7 @@ function PlaceRow({
       ) : (
         <button
           type="button"
-          aria-label={`הוספת ${p.name} אחרי העצירה האחרונה`}
+          aria-label={T.AddPlaces.k24(p.name)}
           onClick={onAdd}
           className="flex size-11 shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-accent text-accent transition-colors duration-150 hover:bg-accent/8"
         >
@@ -405,18 +406,18 @@ export function AddSheet({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button type="button" aria-label="סגירה" onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
+      <button type="button" aria-label={T.AddPlaces.k22} onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
       <section
         ref={sheet}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={`${p.name} – הוספה לטיול`}
+        aria-label={T.AddPlaces.k23(p.name)}
         className="relative flex max-h-[92vh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[28px] bg-bg outline-none"
       >
         <div className="relative shrink-0">
           <Thumb place={p} size="lg" />
-          <button type="button" aria-label="סגירה" onClick={onClose} className="absolute top-3.5 left-3.5 flex size-9 items-center justify-center rounded-full bg-surface/92 text-text shadow">
+          <button type="button" aria-label={T.AddPlaces.k22} onClick={onClose} className="absolute top-3.5 end-3.5 flex size-9 items-center justify-center rounded-full bg-surface/92 text-text shadow">
             <X size={16} aria-hidden="true" />
           </button>
           {p.photo && p.photoAuthor && (
@@ -424,9 +425,9 @@ export function AddSheet({
               href={p.photoAuthorUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="absolute bottom-2 left-3 rounded bg-black/35 px-1.5 text-[10px] text-white/90"
+              className="absolute bottom-2 end-3 rounded bg-black/35 px-1.5 text-[10px] text-white/90"
             >
-              תמונה: {p.photoAuthor}
+              {T.AddPlaces.k21} {p.photoAuthor}
             </a>
           )}
         </div>
@@ -443,15 +444,15 @@ export function AddSheet({
               {hours && (
                 <span className="flex items-center gap-1 text-muted">
                   <Clock size={13} aria-hidden="true" />
-                  ב{shortDate(day.date)}: <bdi>{hours}</bdi>
+                  {T.AddPlaces.k20}{shortDate(day.date)}: <bdi>{hours}</bdi>
                 </span>
               )}
               <a href={`#/spot/${p.id}/${day.id}`} className="flex items-center gap-1 font-semibold text-accent">
-                כל הפרטים: תמונות, ביקורות וניווט
+                {T.AddPlaces.k19}
               </a>
               {p.mapsUrl && (
                 <a href={p.mapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium text-accent">
-                  ביקורות בגוגל
+                  {T.AddPlaces.k18}
                   <ExternalLink size={12} aria-hidden="true" />
                 </a>
               )}
@@ -459,7 +460,7 @@ export function AddSheet({
           </div>
 
           <fieldset className={cx('flex flex-col gap-2', fixedSlot && 'hidden')}>
-            <legend className="mb-2 text-[13px] font-semibold text-muted">לאיזה יום?</legend>
+            <legend className="mb-2 text-[13px] font-semibold text-muted">{T.AddPlaces.k17}</legend>
             <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
               {days.map((d, i) => (
                 <button
@@ -476,9 +477,9 @@ export function AddSheet({
                     d.id === day.id ? 'border-2 border-accent bg-accent/6' : 'border border-border bg-surface',
                   )}
                 >
-                  <b className="text-[13px] font-semibold">יום {i + 1}</b>
+                  <b className="text-[13px] font-semibold">{T.AddPlaces.k16} {i + 1}</b>
                   <span className={cx('text-[11px]', d.id === day.id ? 'font-semibold text-accent' : 'text-muted')}>
-                    {d.id === closest ? 'הכי קרוב' : d.stops.length ? dayPlace(d) : 'פנוי'}
+                    {d.id === closest ? T.AddPlaces.k15 : d.stops.length ? dayPlace(d) : T.AddPlaces.k14}
                   </span>
                 </button>
               ))}
@@ -486,40 +487,40 @@ export function AddSheet({
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-[13px] font-semibold text-muted">מתי ביום {days.indexOf(day) + 1}?</legend>
+            <legend className="mb-2 text-[13px] font-semibold text-muted">{T.AddPlaces.k13} {days.indexOf(day) + 1}?</legend>
             <label className={cx('flex items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-sm', !own ? 'border-2 border-accent bg-accent/6' : 'border border-border bg-surface')}>
               <input type="radio" name="when" checked={!own} onChange={() => setOwn(false)} className="size-4 accent-[var(--color-accent)]" />
               <span className="flex-1">
-                <b>{fromMin(auto.start)}</b> · {auto.after ? <>אחרי <bdi>{auto.after}</bdi></> : 'בתחילת היום'}
+                <b>{fromMin(auto.start)}</b> · {auto.after ? <>{T.AddPlaces.k12} <bdi>{auto.after}</bdi></> : T.AddPlaces.k11}
               </span>
-              {!late && !own && <span className="text-xs font-semibold text-accent">מתאים לזמן הפנוי</span>}
+              {!late && !own && <span className="text-xs font-semibold text-accent">{T.AddPlaces.k10}</span>}
             </label>
             <label className={cx('flex items-center gap-2.5 rounded-[14px] px-3 py-2 text-sm', own ? 'border-2 border-accent bg-accent/6' : 'border border-border bg-surface')}>
               <input type="radio" name="when" checked={own} onChange={() => setOwn(true)} className="size-4 accent-[var(--color-accent)]" />
-              <span className="flex-1">אבחר שעה בעצמי</span>
+              <span className="flex-1">{T.AddPlaces.k9}</span>
               <input
                 type="time"
                 value={ownTime}
                 step={300}
                 onFocus={() => setOwn(true)}
                 onChange={(e) => e.target.value && (setOwnTime(e.target.value), setOwn(true))}
-                aria-label="שעת התחלה"
+                aria-label={T.AddPlaces.k8}
                 className="h-9 rounded-lg border border-border-strong bg-surface px-2 text-sm"
               />
             </label>
-            {overlap && <p className="text-xs text-accent-2">השעה הזו חופפת ל{overlap.name} ({timeRange(overlap.start, overlap.end)}).</p>}
-            {late && <p className="text-xs text-accent-2">זה מסתיים אחרי סוף היום המתוכנן ({dayEnd(day)}).</p>}
+            {overlap && <p className="text-xs text-accent-2">{T.AddPlaces.k7}{overlap.name} ({timeRange(overlap.start, overlap.end)}).</p>}
+            {late && <p className="text-xs text-accent-2">{T.AddPlaces.k6}{dayEnd(day)}).</p>}
           </fieldset>
 
           <div className="flex items-center justify-between gap-3 rounded-[14px] border border-border bg-surface px-3 py-2.5">
             <span className="flex flex-col gap-px">
-              <span className="text-sm font-semibold">כמה זמן?</span>
-              <span className="text-xs text-muted">הצעה לפי סוג המקום</span>
+              <span className="text-sm font-semibold">{T.AddPlaces.k5}</span>
+              <span className="text-xs text-muted">{T.AddPlaces.k4}</span>
             </span>
             <span className="flex items-center gap-2.5">
               <button
                 type="button"
-                aria-label="פחות זמן"
+                aria-label={T.AddPlaces.k3}
                 onClick={() => setMinutes((m) => Math.max(15, m - 15))}
                 className="flex size-9 items-center justify-center rounded-[10px] border border-border-strong"
               >
@@ -530,7 +531,7 @@ export function AddSheet({
               </b>
               <button
                 type="button"
-                aria-label="יותר זמן"
+                aria-label={T.AddPlaces.k2}
                 onClick={() => setMinutes((m) => Math.min(8 * 60, m + 15))}
                 className="flex size-9 items-center justify-center rounded-[10px] border border-border-strong"
               >
@@ -547,7 +548,7 @@ export function AddSheet({
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-3 text-[15px] font-semibold whitespace-nowrap text-on-accent"
           >
             <Plus size={18} className="shrink-0" aria-hidden="true" />
-            הוספה ליום {days.indexOf(day) + 1} · {timeRange(fromMin(start), fromMin(end))}
+            {T.AddPlaces.k1} {days.indexOf(day) + 1} · {timeRange(fromMin(start), fromMin(end))}
           </button>
         </div>
       </section>

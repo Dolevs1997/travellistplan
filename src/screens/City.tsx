@@ -8,8 +8,9 @@ import { useEditableBrief } from '../data/tripEdit'
 import { useTrip } from '../state/TripStore'
 import { href, navigate } from '../router'
 import { CITY_MODES, cityModeOf } from './EditTrip'
+import { LOCALE, T, tv } from '../i18n'
 
-const weekday = (iso: string) => new Intl.DateTimeFormat('he-IL', { weekday: 'long' }).format(new Date(`${iso}T12:00:00`))
+const weekday = (iso: string) => new Intl.DateTimeFormat(LOCALE, { weekday: 'long' }).format(new Date(`${iso}T12:00:00`))
 
 /** One city of the trip: where you sleep, how you get around (and a rental car), its days and the way on */
 export default function City({ legIndex }: { legIndex: number }) {
@@ -24,9 +25,9 @@ export default function City({ legIndex }: { legIndex: number }) {
   if (!leg) {
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 px-5 pt-16 text-center">
-        <p className="text-muted">העיר הזו כבר לא בטיול.</p>
+        <p className="text-muted">{T.City.k26}</p>
         <button type="button" onClick={() => navigate('/')} className="h-11 rounded-tile bg-accent px-5 font-semibold text-on-accent">
-          למסך הבית
+          {T.City.k25}
         </button>
       </div>
     )
@@ -53,14 +54,14 @@ export default function City({ legIndex }: { legIndex: number }) {
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col pb-10">
       <div className="relative h-[260px] bg-water">
         {photo && !photoFailed ? (
-          <img src={photo.src} alt={`תמונה של ${dest.name}`} onError={() => setPhotoFailed(true)} className="size-full object-cover" />
+          <img src={photo.src} alt={T.City.k24(dest.name)} onError={() => setPhotoFailed(true)} className="size-full object-cover" />
         ) : (
           <span className="flex size-full items-center justify-center text-accent" aria-hidden="true">
             <MapPin size={40} />
           </span>
         )}
         <div className="absolute inset-x-4 top-4 flex justify-between">
-          <IconButton label="חזרה" onClick={() => history.back()} className="!rounded-full !border-0 shadow-[var(--float-shadow)]">
+          <IconButton label={T.City.k23} onClick={() => history.back()} className="!rounded-full !border-0 shadow-[var(--float-shadow)]">
             <ArrowRight size={20} aria-hidden="true" />
           </IconButton>
         </div>
@@ -69,12 +70,12 @@ export default function City({ legIndex }: { legIndex: number }) {
       <main className="relative -mt-7 flex flex-col gap-3.5 rounded-t-sheet bg-bg px-5 pt-5">
         <header className="flex flex-col gap-1">
           <span className="text-xs font-semibold text-accent">
-            {legs.length > 1 ? `יעד ${legIndex + 1} מתוך ${legs.length} · ` : ''}
-            {dest.kind === 'country' ? 'כל המדינה' : dest.country}
+            {legs.length > 1 ? T.City.k22(legIndex + 1, legs.length) : ''}
+            {dest.kind === 'country' ? T.City.k21 : dest.country}
           </span>
           <h1 className="text-[26px] leading-tight font-bold">{dest.name}</h1>
           <span className="text-[13px] text-muted">
-            {shortDate(checkIn)} – {shortDate(checkOut)} · {nights === 1 ? 'לילה 1' : `${nights} לילות`}
+            {shortDate(checkIn)} – {shortDate(checkOut)} · {nights === 1 ? T.City.k20 : T.City.k19(nights)}
           </span>
         </header>
 
@@ -87,9 +88,9 @@ export default function City({ legIndex }: { legIndex: number }) {
             <BedDouble size={22} aria-hidden="true" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-xs text-muted">לינה</span>
-            <span className={cx('truncate text-base font-semibold', !stay && 'text-accent-2')}>{stay ? stay.name : 'עוד לא נבחרה'}</span>
-            <span className="text-xs text-muted">{stay ? 'שינוי או השוואת מחירים' : 'מפה, המלצות ליד העצירות, Booking ו-Airbnb'}</span>
+            <span className="text-xs text-muted">{T.City.k18}</span>
+            <span className={cx('truncate text-base font-semibold', !stay && 'text-accent-2')}>{stay ? stay.name : T.City.k17}</span>
+            <span className="text-xs text-muted">{stay ? T.City.k16 : T.City.k15}</span>
           </span>
           <ChevronLeft size={18} className={stay ? 'text-muted' : 'text-accent-2'} aria-hidden="true" />
         </a>
@@ -97,7 +98,7 @@ export default function City({ legIndex }: { legIndex: number }) {
         {/* Getting around, and the rental car */}
         <section className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3.5" aria-labelledby="city-move">
           <h2 id="city-move" className="text-[15px] font-semibold">
-            התניידות ב{dest.name}
+            {T.City.k14}{dest.name}
           </h2>
           <div role="radiogroup" aria-labelledby="city-move" className="grid grid-cols-4 gap-1.5">
             {CITY_MODES.map((m) => (
@@ -112,7 +113,7 @@ export default function City({ legIndex }: { legIndex: number }) {
                   mode === m ? 'border-[1.5px] border-accent bg-accent/12 font-semibold text-accent' : 'border border-border-strong bg-surface',
                 )}
               >
-                {m}
+                {tv(m)}
               </button>
             ))}
           </div>
@@ -123,8 +124,8 @@ export default function City({ legIndex }: { legIndex: number }) {
             >
               <Car size={20} className={rental ? 'text-accent' : 'text-accent-2'} aria-hidden="true" />
               <span className="flex flex-1 flex-col gap-0.5">
-                <span className={cx('text-sm font-semibold', !rental && 'text-accent-2')}>{rental ? `רכב שכור: ${rental.company}` : 'בחירת חברת השכרה'}</span>
-                <span className="text-xs text-muted">{rental ? `איסוף: ${rental.pickup}` : 'השוואת מחירים או מעבר לאתרי החברות'}</span>
+                <span className={cx('text-sm font-semibold', !rental && 'text-accent-2')}>{rental ? T.City.k13(rental.company) : T.City.k12}</span>
+                <span className="text-xs text-muted">{rental ? T.City.k11(rental.pickup) : T.City.k10}</span>
               </span>
               <ChevronLeft size={18} className={rental ? 'text-muted' : 'text-accent-2'} aria-hidden="true" />
             </a>
@@ -135,11 +136,11 @@ export default function City({ legIndex }: { legIndex: number }) {
         <section className="flex flex-col gap-2" aria-labelledby="city-days">
           <div className="flex items-center justify-between">
             <h2 id="city-days" className="text-[15px] font-semibold">
-              הימים ב{dest.name}
+              {T.City.k9}{dest.name}
             </h2>
             <a href={href('/build')} className="flex min-h-11 items-center gap-1 text-[13px] font-semibold text-accent">
               <Route size={14} aria-hidden="true" />
-              בנייה עצמית
+              {T.City.k8}
             </a>
           </div>
           <ul className="flex flex-col gap-1.5">
@@ -155,10 +156,10 @@ export default function City({ legIndex }: { legIndex: number }) {
                 >
                   <CalendarDays size={16} className={d.stops.length ? 'text-accent' : 'text-accent-2'} aria-hidden="true" />
                   <span className="flex-1 text-sm font-medium">
-                    יום {firstDay + i} · {weekday(d.date)} {shortDate(d.date)}
+                    {T.City.k7} {firstDay + i} · {weekday(d.date)} {shortDate(d.date)}
                   </span>
                   <span className={cx('text-xs', d.stops.length ? 'text-muted' : 'text-accent-2')}>
-                    {d.stops.length ? (d.stops.length === 1 ? 'עצירה אחת' : `${d.stops.length} עצירות`) : 'פנוי'}
+                    {d.stops.length ? (d.stops.length === 1 ? T.City.k6 : T.City.k5(d.stops.length)) : T.City.k4}
                   </span>
                 </button>
               </li>
@@ -173,8 +174,8 @@ export default function City({ legIndex }: { legIndex: number }) {
               <TrainFront size={20} aria-hidden="true" />
             </span>
             <span className="flex flex-1 flex-col gap-0.5">
-              <span className="text-xs text-muted">ממשיכים ל{next.destination.name} · {shortDate(checkOut)}</span>
-              <span className={cx('text-[15px] font-semibold', !transfer && 'text-accent-2')}>{transfer ? `מעבר: ${transfer}` : 'איך עוברים? בחירה'}</span>
+              <span className="text-xs text-muted">{T.City.k3}{next.destination.name} · {shortDate(checkOut)}</span>
+              <span className={cx('text-[15px] font-semibold', !transfer && 'text-accent-2')}>{transfer ? T.City.k2(tv(transfer)) : T.City.k1}</span>
             </span>
             <ChevronLeft size={18} className="text-muted" aria-hidden="true" />
           </a>

@@ -1,5 +1,6 @@
 import { distanceKm } from './helpers'
 import { combine, lodgingNear, type LodgingPlace } from './lodging'
+import { LANG, T } from '../i18n'
 
 /**
  * "Stay near…": a street, an area, a station or a landmark, picked from Google suggestions (through our
@@ -37,15 +38,15 @@ export type PlaceKindLabel = { label: string; icon: 'street' | 'station' | 'area
 /** What kind of place a suggestion is, for its icon and the small line under its name */
 export function kindOf(types: string[]): PlaceKindLabel {
   const has = (t: string) => types.includes(t)
-  if (has('route') || has('street_address')) return { label: 'רחוב', icon: 'street' }
-  if (has('subway_station')) return { label: 'תחנת מטרו', icon: 'station' }
-  if (has('train_station')) return { label: 'תחנת רכבת', icon: 'station' }
-  if (has('transit_station') || has('bus_station') || has('light_rail_station')) return { label: 'תחנה', icon: 'station' }
-  if (has('neighborhood') || has('sublocality') || has('sublocality_level_1') || has('administrative_area_level_3')) return { label: 'שכונה', icon: 'area' }
-  if (has('locality')) return { label: 'עיר', icon: 'area' }
-  if (has('tourist_attraction') || has('museum') || has('park') || has('church') || has('historical_landmark')) return { label: 'אטרקציה', icon: 'landmark' }
-  if (has('lodging')) return { label: 'מקום לינה', icon: 'pin' }
-  return { label: 'מקום', icon: 'pin' }
+  if (has('route') || has('street_address')) return { label: T.placeSearch.k9, icon: 'street' }
+  if (has('subway_station')) return { label: T.placeSearch.k8, icon: 'station' }
+  if (has('train_station')) return { label: T.placeSearch.k7, icon: 'station' }
+  if (has('transit_station') || has('bus_station') || has('light_rail_station')) return { label: T.placeSearch.k6, icon: 'station' }
+  if (has('neighborhood') || has('sublocality') || has('sublocality_level_1') || has('administrative_area_level_3')) return { label: T.placeSearch.k5, icon: 'area' }
+  if (has('locality')) return { label: T.placeSearch.k4, icon: 'area' }
+  if (has('tourist_attraction') || has('museum') || has('park') || has('church') || has('historical_landmark')) return { label: T.placeSearch.k3, icon: 'landmark' }
+  if (has('lodging')) return { label: T.placeSearch.k2, icon: 'pin' }
+  return { label: T.placeSearch.k1, icon: 'pin' }
 }
 
 /** Once the server says Google isn't set up, stop asking */
@@ -58,7 +59,7 @@ export function newSession() {
 
 export async function suggest(q: string, near: { lat: number; lng: number }, session: string, signal?: AbortSignal): Promise<Suggestion[]> {
   if (off) return []
-  const r = await fetch(`/api/suggest?${new URLSearchParams({ q, lat: near.lat.toFixed(4), lng: near.lng.toFixed(4), session })}`, { signal })
+  const r = await fetch(`/api/suggest?${new URLSearchParams({ q, lat: near.lat.toFixed(4), lng: near.lng.toFixed(4), session })}&lang=${LANG}`, { signal })
   if (r.status === 503 || r.status === 404) {
     off = true
     return []
@@ -98,7 +99,7 @@ async function streetLines(name: string, v: NonNullable<Spot['viewport']>, signa
 
 /** Where a picked suggestion is (for an address typed by hand) */
 export async function spotOf(s: Suggestion, session: string) {
-  const r = await fetch(`/api/spot?${new URLSearchParams({ id: s.id, session })}`)
+  const r = await fetch(`/api/spot?${new URLSearchParams({ id: s.id, session })}&lang=${LANG}`)
   if (!r.ok) throw new Error(`spot ${r.status}`)
   const spot = (await r.json()) as Spot
   return { lat: spot.lat, lng: spot.lng }
@@ -106,7 +107,7 @@ export async function spotOf(s: Suggestion, session: string) {
 
 /** Turn a picked suggestion into something to measure distances from */
 export async function resolveTarget(s: Suggestion, session: string, signal?: AbortSignal): Promise<Target> {
-  const r = await fetch(`/api/spot?${new URLSearchParams({ id: s.id, session })}`, { signal })
+  const r = await fetch(`/api/spot?${new URLSearchParams({ id: s.id, session })}&lang=${LANG}`, { signal })
   if (!r.ok) throw new Error(`spot ${r.status}`)
   const spot = (await r.json()) as Spot
   const kind = kindOf(s.types.length ? s.types : spot.types)

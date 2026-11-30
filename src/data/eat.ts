@@ -1,6 +1,7 @@
 import { dayStart, distanceKm, estimateTransit, fromMin, insertStop, toMin } from './helpers'
 import { googlePhoto } from './lodging'
 import type { Day, PlaceInfo, Stop } from './types'
+import { LANG, T } from '../i18n'
 
 /**
  * Where to eat on a day: meals, where you'll be at each one, restaurants near there (Google Places,
@@ -11,9 +12,9 @@ export type Meal = 'breakfast' | 'lunch' | 'dinner'
 export type FoodKind = 'any' | 'kosher' | 'vegetarian' | 'seafood'
 
 export const MEALS: Record<Meal, { label: string; to: string; target: number; from: number; until: number; minutes: number }> = {
-  breakfast: { label: 'בוקר', to: 'לארוחת בוקר', target: toMin('08:30'), from: toMin('06:00'), until: toMin('11:00'), minutes: 45 },
-  lunch: { label: 'צהריים', to: 'לצהריים', target: toMin('12:30'), from: toMin('11:30'), until: toMin('15:30'), minutes: 75 },
-  dinner: { label: 'ערב', to: 'לארוחת ערב', target: toMin('19:30'), from: toMin('17:30'), until: toMin('23:30'), minutes: 90 },
+  breakfast: { label: T.eat.k10, to: T.eat.k9, target: toMin('08:30'), from: toMin('06:00'), until: toMin('11:00'), minutes: 45 },
+  lunch: { label: T.eat.k8, to: T.eat.k7, target: toMin('12:30'), from: toMin('11:30'), until: toMin('15:30'), minutes: 75 },
+  dinner: { label: T.eat.k6, to: T.eat.k5, target: toMin('19:30'), from: toMin('17:30'), until: toMin('23:30'), minutes: 90 },
 }
 export const MEAL_IDS: Meal[] = ['breakfast', 'lunch', 'dinner']
 
@@ -110,7 +111,7 @@ export function restaurantsNear(kind: Meal | Exclude<FoodKind, 'any'>, center: {
   let hit = listCache.get(key)
   if (!hit) {
     // Not cancelled with the screen: the answer is cached and shared, so it should finish
-    hit = fetch(`/api/eat?${params}`).then(async (r) => {
+    hit = fetch(`/api/eat?${params}&lang=${LANG}`).then(async (r) => {
       if (r.status === 503 || r.status === 404) {
         off = true
         return []
@@ -129,7 +130,7 @@ const detailCache = new Map<string, Promise<RestaurantDetails>>()
 export function restaurant(id: string) {
   let hit = detailCache.get(id)
   if (!hit) {
-    hit = fetch(`/api/restaurant?${new URLSearchParams({ id })}`).then(async (r) => {
+    hit = fetch(`/api/restaurant?${new URLSearchParams({ id })}&lang=${LANG}`).then(async (r) => {
       if (!r.ok) throw new Error(`restaurant ${r.status}`)
       return (await r.json()) as RestaurantDetails
     })
@@ -198,6 +199,6 @@ export function nearestStopText(p: { lat: number; lng: number }, stops: Stop[]) 
   }
   if (!best) return undefined
   const name = best.s.name.split(/ [–-] /)[0]
-  const from = /^[\u0590-\u05FF]/.test(name) ? `מ${name}` : `מ-${name}`
-  return best.km > 2 ? `${Math.round(best.km * 10) / 10} ק״מ ${from}` : `${Math.max(1, Math.round(best.km * 13))} דק׳ הליכה ${from}`
+  const from = /^[\u0590-\u05FF]/.test(name) ? T.eat.k4(name) : T.eat.k3(name)
+  return best.km > 2 ? T.eat.k2(Math.round(best.km * 10) / 10, from) : T.eat.k1(Math.max(1, Math.round(best.km * 13)), from)
 }

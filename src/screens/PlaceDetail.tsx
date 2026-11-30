@@ -10,6 +10,7 @@ import { infoFor, photosFor, sellsTickets, stopDetails } from '../data/placeFull
 import { KIND_LABEL, placeDetails, type PlaceDetails } from '../data/places'
 import { href, navigate } from '../router'
 import { findStop, useTrip } from '../state/TripStore'
+import { T } from '../i18n'
 
 /**
  * One stop of the trip: photos, rating and reviews (Google), what it is and what to do there (Wikipedia),
@@ -56,10 +57,10 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
   if (!found || !stop) {
     return (
       <div className="mx-auto flex min-h-full max-w-[560px] flex-col items-start gap-4 p-5">
-        <button type="button" aria-label="חזרה ללו״ז" onClick={() => navigate('/trip/schedule')} className="flex size-11 items-center justify-center rounded-tile border border-border">
+        <button type="button" aria-label={T.PlaceDetail.k34} onClick={() => navigate('/trip/schedule')} className="flex size-11 items-center justify-center rounded-tile border border-border">
           <ArrowRight size={20} aria-hidden="true" />
         </button>
-        <p className="text-muted">העצירה לא נמצאה – אולי היא הוסרה.</p>
+        <p className="text-muted">{T.PlaceDetail.k33}</p>
       </div>
     )
   }
@@ -95,29 +96,29 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
           {google?.typeLabel ?? KIND_LABEL[stop.kind]}
         </span>
         <span className="text-sm">
-          עצירה {index + 1} ביום {dayIndex + 1} · {timeRange(stop.start, stop.end)}
+          {T.PlaceDetail.k32} {index + 1} {T.PlaceDetail.k31} {dayIndex + 1} · {timeRange(stop.start, stop.end)}
         </span>
         {google !== undefined && (
           <span className="text-sm">
             {hours ? (
               <>
-                שעות ב{shortDate(day.date)}: <bdi>{hours}</bdi>
+                {T.PlaceDetail.k30}{shortDate(day.date)}: <bdi>{hours}</bdi>
               </>
             ) : (
-              <span className="text-muted">שעות הפתיחה לא ידועות</span>
+              <span className="text-muted">{T.PlaceDetail.k29}</span>
             )}
           </span>
         )}
         {(stop.heritage || stop.needsBooking) && (
           <div className="flex flex-wrap gap-1.5 pt-1">
-            {stop.heritage && <Tag tone="accent">אתר מורשת</Tag>}
-            {stop.needsBooking && <Tag tone={stop.booked ? 'muted' : 'orange'}>{stop.booked ? 'הכרטיסים הוזמנו' : 'כדאי להזמין מראש'}</Tag>}
+            {stop.heritage && <Tag tone="accent">{T.PlaceDetail.k28}</Tag>}
+            {stop.needsBooking && <Tag tone={stop.booked ? 'muted' : 'orange'}>{stop.booked ? T.PlaceDetail.k27 : T.PlaceDetail.k26}</Tag>}
           </div>
         )}
       </header>
 
       <div className="flex gap-2 px-4 pt-3.5">
-        {located && <Action href={directionsUrl(stop)} icon={<Navigation size={20} />} label="ניווט" external />}
+        {located && <Action href={directionsUrl(stop)} icon={<Navigation size={20} />} label={T.PlaceDetail.k25} external />}
         {ticketed && (
           <button
             type="button"
@@ -125,17 +126,17 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
             className="flex h-[62px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[14px] border border-border bg-surface text-xs font-medium"
           >
             <Ticket size={20} className="text-accent" aria-hidden="true" />
-            כרטיסים
+            {T.PlaceDetail.k24}
           </button>
         )}
-        {website && <Action href={website} icon={<Globe size={20} />} label="אתר" external />}
-        {phone && <Action href={`tel:${phone.replace(/\s/g, '')}`} icon={<Phone size={20} />} label="התקשרו" />}
+        {website && <Action href={website} icon={<Globe size={20} />} label={T.PlaceDetail.k23} external />}
+        {phone && <Action href={`tel:${phone.replace(/\s/g, '')}`} icon={<Phone size={20} />} label={T.PlaceDetail.k22} />}
       </div>
 
       {isFood && google && (
         <a href={href(`/restaurant/${google.id}/${day.id}`)} className="mx-4 mt-3 flex h-12 items-center justify-center gap-2 rounded-tile bg-accent text-[15px] font-semibold text-on-accent">
           <UtensilsCrossed size={18} aria-hidden="true" />
-          תפריט, תמונות וביקורות
+          {T.PlaceDetail.k21}
         </a>
       )}
 
@@ -161,29 +162,29 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
         }
       />
 
-      <section aria-label="בתכנון" className="flex flex-col gap-2.5 px-4 pt-5">
-        <h2 className="text-[17px] font-bold">בתכנון</h2>
+      <section aria-label={T.PlaceDetail.k20} className="flex flex-col gap-2.5 px-4 pt-5">
+        <h2 className="text-[17px] font-bold">{T.PlaceDetail.k19}</h2>
         <dl className="grid grid-cols-2 gap-2">
-          <Info label="זמן מתוכנן" value={timeRange(stop.start, stop.end)} />
-          <Info label="הגעה מהעצירה הקודמת" value={leg ? transitLabel(leg) : 'תחילת היום'} />
+          <Info label={T.PlaceDetail.k18} value={timeRange(stop.start, stop.end)} />
+          <Info label={T.PlaceDetail.k17} value={leg ? transitLabel(leg) : T.PlaceDetail.k16} />
         </dl>
         <label htmlFor={noteId} className="flex flex-col gap-1.5 rounded-card border border-border bg-raised px-3.5 py-3 focus-within:border-accent">
-          <span className="text-xs font-medium text-muted">הערות</span>
+          <span className="text-xs font-medium text-muted">{T.PlaceDetail.k15}</span>
           <textarea
             id={noteId}
             rows={2}
             value={stop.note ?? ''}
             onChange={(e) => dispatch({ type: 'setNote', stopId: stop.id, note: e.target.value })}
-            placeholder="מה חשוב לזכור כאן?"
+            placeholder={T.PlaceDetail.k14}
             className="resize-none bg-transparent text-[15px] leading-normal text-text outline-none placeholder:text-muted"
           />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <a href={href('/trip/schedule')} className="flex h-12 items-center justify-center rounded-tile border border-border-strong text-sm font-medium">
-            ללו״ז היום
+            {T.PlaceDetail.k13}
           </a>
           <label htmlFor={moveId} className="relative flex h-12 items-center justify-center rounded-tile border border-border-strong text-sm font-medium focus-within:border-accent">
-            העברה ליום אחר
+            {T.PlaceDetail.k12}
             <select
               id={moveId}
               value=""
@@ -194,7 +195,7 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
               }}
               className="absolute inset-0 cursor-pointer opacity-0"
             >
-              <option value="">בחירת יום</option>
+              <option value="">{T.PlaceDetail.k11}</option>
               {trip.days.map((d, i) =>
                 d.id === day.id ? null : (
                   <option key={d.id} value={d.id}>
@@ -208,7 +209,7 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
         {confirmRemove ? (
           <div role="alertdialog" aria-labelledby="remove-q" className="flex flex-col gap-2 rounded-card border border-dashed border-accent-2 bg-accent-2/6 p-3">
             <p id="remove-q" className="text-[14px] font-medium">
-              להסיר את {stop.name} מהלו״ז של יום {dayIndex + 1}?
+              {T.PlaceDetail.k10} {stop.name} {T.PlaceDetail.k9} {dayIndex + 1}?
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -220,10 +221,10 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
                 }}
                 className="h-11 rounded-tile bg-accent-2 text-[14px] font-semibold text-on-accent-2"
               >
-                כן, להסיר
+                {T.PlaceDetail.k8}
               </button>
               <button type="button" onClick={() => setConfirmRemove(false)} className="h-11 rounded-tile border border-border-strong text-[14px] font-medium">
-                ביטול
+                {T.PlaceDetail.k7}
               </button>
             </div>
           </div>
@@ -234,13 +235,13 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
             className="flex h-12 items-center justify-center gap-2 rounded-tile border border-border-strong text-[14px] font-medium text-accent-2"
           >
             <Trash2 size={18} aria-hidden="true" />
-            הסרה מהלו״ז
+            {T.PlaceDetail.k6}
           </button>
         )}
       </section>
 
-      <section aria-label="מיקום" className="flex flex-col gap-2.5 px-4 pt-5">
-        <h2 className="text-[17px] font-bold">מיקום</h2>
+      <section aria-label={T.PlaceDetail.k5} className="flex flex-col gap-2.5 px-4 pt-5">
+        <h2 className="text-[17px] font-bold">{T.PlaceDetail.k4}</h2>
         {located && photos.length > 0 && (
           <div className="h-44 overflow-hidden rounded-2xl border border-border">
             <PlaceMap lat={stop.lat} lng={stop.lng} n={index + 1} status={status} />
@@ -252,14 +253,14 @@ export default function PlaceDetail({ stopId }: { stopId: string }) {
             <bdi className="truncate">{google?.address ?? stop.info?.address ?? stop.area ?? city}</bdi>
           </a>
         ) : (
-          <p className="rounded-xl bg-raised px-3 py-2.5 text-[13px] text-muted">לא הוזנה כתובת, ולכן אין ניווט או מיקום במפה.</p>
+          <p className="rounded-xl bg-raised px-3 py-2.5 text-[13px] text-muted">{T.PlaceDetail.k3}</p>
         )}
       </section>
 
       <p className="px-4 pt-5 text-center text-[11px] text-muted">
-        {google ? 'תמונות, דירוגים וביקורות: Google' : ''}
+        {google ? T.PlaceDetail.k2 : ''}
         {google && wiki?.summary ? ' · ' : ''}
-        {wiki?.summary ? 'מידע: ויקיפדיה' : ''}
+        {wiki?.summary ? T.PlaceDetail.k1 : ''}
       </p>
     </div>
   )

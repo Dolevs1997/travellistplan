@@ -4,6 +4,7 @@ import { DESTINATIONS, REGION_LABEL, type Region } from '../data/destinations'
 import { cx } from './ui'
 import { destinationSub, useDestinationSearch } from '../data/useDestinationSearch'
 import type { Destination } from '../data/types'
+import { T } from '../i18n'
 
 /** Form pieces shared by the new-trip wizard and the trip editing screens */
 
@@ -30,7 +31,7 @@ export function AddCity({
   onCancel,
   autoFocus,
   skip,
-  placeholder = 'הוספת עיר או מדינה',
+  placeholder = T.TripFields.k13,
   browseOpen = false,
 }: {
   onPick: (d: Destination) => void
@@ -52,7 +53,7 @@ export function AddCity({
     <div className="flex flex-col gap-1.5">
       <label className="flex h-[52px] items-center gap-2.5 rounded-card border-[1.5px] border-dashed border-border-strong px-4 focus-within:border-accent">
         <Plus size={20} className="shrink-0 text-accent" strokeWidth={2.25} aria-hidden="true" />
-        <span className="sr-only">הוספת עיר</span>
+        <span className="sr-only">{T.TripFields.k12}</span>
         <input
           type="text"
           value={q}
@@ -70,13 +71,13 @@ export function AddCity({
           className="min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted"
         />
         {onCancel && (
-          <button type="button" onClick={onCancel} aria-label="ביטול הוספה" className="flex size-9 items-center justify-center text-muted">
+          <button type="button" onClick={onCancel} aria-label={T.TripFields.k11} className="flex size-9 items-center justify-center text-muted">
             <X size={18} aria-hidden="true" />
           </button>
         )}
       </label>
       {matches.length > 0 && (
-        <ul id={listId} role="listbox" aria-label="יעדים מתאימים" className="overflow-hidden rounded-card border border-border bg-surface">
+        <ul id={listId} role="listbox" aria-label={T.TripFields.k10} className="overflow-hidden rounded-card border border-border bg-surface">
           {matches.map((d) => (
             <li key={d.id} role="option" aria-selected="false">
               <button type="button" onClick={() => onPick(d)} className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-raised">
@@ -92,30 +93,30 @@ export function AddCity({
       )}
       {loading && (
         <p role="status" className="px-1 text-[13px] text-muted">
-          מחפשים…
+          {T.TripFields.k9}
         </p>
       )}
       {noMatch && (
         <p role="status" className="px-1 text-[13px] text-muted">
-          {hebrewMiss ? 'לא מצאנו בעברית. מקומות קטנים בחו״ל מוצאים באותיות לטיניות – למשל Porto Cervo.' : `לא מצאנו את "${query}".`}
+          {hebrewMiss ? T.TripFields.k8 : T.TripFields.k7(query)}
         </p>
       )}
       {!query && (
         <button type="button" aria-expanded={browse} onClick={() => setBrowse((v) => !v)} className="flex h-10 items-center justify-center gap-1.5 text-[13px] font-semibold text-accent">
-          {browse ? 'הסתרת היעדים' : `כל היעדים (${DESTINATIONS.length})`}
+          {browse ? T.TripFields.k6 : T.TripFields.k5(DESTINATIONS.length)}
           <ChevronDown size={15} className={cx('transition-transform duration-200', browse && 'rotate-180')} aria-hidden="true" />
         </button>
       )}
       {!query && browse && (
         <div className="flex flex-col gap-2">
-          <div role="group" aria-label="אזור" className="no-scrollbar flex gap-1.5 overflow-x-auto">
+          <div role="group" aria-label={T.TripFields.k4} className="no-scrollbar flex gap-1.5 overflow-x-auto">
             {(Object.keys(REGION_LABEL) as Region[]).map((r) => (
               <Chip key={r} small on={region === r} onClick={() => setRegion(r)}>
                 <span className="whitespace-nowrap">{REGION_LABEL[r]}</span>
               </Chip>
             ))}
           </div>
-          <ul aria-label={`יעדים: ${REGION_LABEL[region]}`} className="max-h-72 overflow-y-auto rounded-card border border-border bg-surface">
+          <ul aria-label={T.TripFields.k3(REGION_LABEL[region])} className="max-h-72 overflow-y-auto rounded-card border border-border bg-surface">
             {regionList.map((d) => (
               <li key={d.id} className="border-b border-border last:border-b-0">
                 <button type="button" onClick={() => onPick(d)} className="flex w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-raised">
@@ -139,13 +140,13 @@ export function RoundStepper({ value, min, max, onChange, label }: { value: numb
   const btn = 'flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface text-[18px] transition-opacity duration-200 ease-out disabled:opacity-35'
   return (
     <div className="flex items-center gap-1" role="group" aria-label={label}>
-      <button type="button" aria-label={`פחות ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className={btn}>
+      <button type="button" aria-label={T.TripFields.k2(label)} disabled={value <= min} onClick={() => onChange(value - 1)} className={btn}>
         <Minus size={18} aria-hidden="true" />
       </button>
       <span className="w-8 text-center text-[17px] font-semibold" aria-live="polite">
         {value}
       </span>
-      <button type="button" aria-label={`עוד ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)} className={btn}>
+      <button type="button" aria-label={T.TripFields.k1(label)} disabled={value >= max} onClick={() => onChange(value + 1)} className={btn}>
         <Plus size={18} aria-hidden="true" />
       </button>
     </div>

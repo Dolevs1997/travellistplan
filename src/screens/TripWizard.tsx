@@ -4,6 +4,8 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { AddCity, Chip, RoundStepper } from '../components/TripFields'
+import FlightsStep from '../components/FlightsStep'
+import { DEFAULT_FLIGHTS } from '../data/flightPlan'
 import { useVisitEditor } from '../components/VisitParts'
 import { visitBetween, visitsWithoutLeg } from '../data/visits'
 import { useCityPhoto } from '../data/cityPhoto'
@@ -20,6 +22,7 @@ import {
   emptyBrief,
   endDateOf,
   estimate,
+  legsWithNights,
   money,
   skeletonOps,
   totalNights,
@@ -29,6 +32,7 @@ import { MAX_TRIP_DAYS, isoInDays, shortDate, tripLength } from '../data/helpers
 import type { Destination, TripBrief } from '../data/types'
 import { useTrip } from '../state/TripStore'
 import { navigate } from '../router'
+import { LOCALE, T, tv } from '../i18n'
 
 /**
  * New trip, five steps: where, who, when, how, how much. The answers become a brief that either goes to the
@@ -37,7 +41,7 @@ import { navigate } from '../router'
 
 export const WIZARD_KEY = 'trip-planner:wizard'
 
-const STEPS = ['לאן', 'מתי', 'איך', 'כמה']
+const STEPS = [T.TripWizard.k120, T.TripWizard.k119, T.TripWizard.k118, T.TripWizard.k117, T.TripWizard.k7]
 
 interface Draft {
   brief: TripBrief
@@ -99,35 +103,50 @@ export default function TripWizard() {
   const end = endDateOf(brief)
   const days = brief.start && end ? tripLength(brief.start, end) : 0
   const datesOk = !!brief.start && brief.start >= today && days > 0 && days <= MAX_TRIP_DAYS
-  const ready = [brief.legs.length > 0 && totalNights(brief) + 1 <= MAX_TRIP_DAYS, datesOk, true, true][step]
-  const who = `${brief.adults} מבוגרים${brief.children.length ? ` + ${brief.children.length} ילדים` : ''}`
-  const where = brief.legs.map((l) => l.destination.name).join(' ו')
+  const ready = [brief.legs.length > 0 && totalNights(brief) + 1 <= MAX_TRIP_DAYS, datesOk, true, true, true][step]
+  const who = T.TripWizard.k123(brief.adults, brief.children.length ? T.TripWizard.k116(brief.children.length) : '')
+  const where = brief.legs.map((l) => l.destination.name).join(T.TripWizard.k115)
   // What's chosen so far, in the header's middle (step 1 just says "new trip")
   const headline =
     step === 0 || !where
-      ? 'טיול חדש'
+      ? T.TripWizard.k114
       : step === 1
         ? `${where} · ${who}`
         : step === 2
           ? `${brief.start ? `${shortDate(brief.start)} – ${shortDate(end)}` : where} · ${who}`
-          : `קצב ${PACE_LABEL[brief.pace]}${brief.interests.length ? ` · ${brief.interests.length === 1 ? 'תחום עניין אחד' : `${brief.interests.length} תחומי עניין`}` : ''}`
+          : T.TripWizard.k122(PACE_LABEL[brief.pace], brief.interests.length ? ` · ${brief.interests.length === 1 ? T.TripWizard.k113 : T.TripWizard.k112(brief.interests.length)}` : '')
   const visitCount = brief.visits?.length ?? 0
   const placesText = visitCount
-    ? `${brief.legs.length === 1 ? 'מקום לינה אחד' : `${brief.legs.length} מקומות לינה`} · ${visitCount === 1 ? 'ביקור אחד' : `${visitCount} ביקורים`}`
+    ? `${brief.legs.length === 1 ? T.TripWizard.k111 : T.TripWizard.k110(brief.legs.length)} · ${visitCount === 1 ? T.TripWizard.k109 : T.TripWizard.k108(visitCount)}`
     : brief.legs.length === 1
-      ? 'יעד אחד'
-      : `${brief.legs.length} ערים`
-  const footerSummary = `${placesText} · ${totalNights(brief)} לילות · ${who}`
+      ? T.TripWizard.k107
+      : T.TripWizard.k106(brief.legs.length)
+  const footerSummary = T.TripWizard.k105(placesText, totalNights(brief), who)
 
   const back = () => (step === 0 ? navigate('/') : go(step - 1))
 
-  /** Creates the trip with the route and dates from the answers */
+  /** Creates the trip with the route and dates from the answers, then builds its days around the flights */
   const finish = () => {
+    const b: TripBrief = { ...brief, flights: brief.flights ?? DEFAULT_FLIGHTS, lodgingMode: brief.lodgingMode ?? 'auto' }
     dispatch({ type: 'createTrip', id: `trip-${Date.now().toString(36)}` })
-    dispatch({ type: 'setBrief', brief })
-    dispatch({ type: 'applyPlan', ops: skeletonOps(brief), newTripId: '' })
+    dispatch({ type: 'setBrief', brief: b })
+    dispatch({ type: 'applyPlan', ops: skeletonOps(b), newTripId: '' })
+    // Places already booked become the trip's lodging, for the dates of their city
+    if (b.lodgingMode === 'booked') {
+      let nights = 0
+      legsWithNights(b).forEach((leg, i) => {
+        const stay = b.bookedStays?.[i]
+        const checkIn = addDays(b.start, nights)
+        nights += leg.nights
+        if (stay)
+          dispatch({
+            type: 'addLodging',
+            item: { id: `lodging-${Date.now().toString(36)}-${i}`, name: stay.name, area: stay.address, checkIn, checkOut: addDays(b.start, nights), lat: stay.lat, lng: stay.lng, kind: 'hotel' },
+          })
+      })
+    }
     clearDraft()
-    navigate(brief.selfBuild ? '/build' : '/trip')
+    navigate(b.selfBuild ? '/build' : '/building')
   }
 
   /** "I already have a route": create the trip from the cities so far and go straight to editing it */
@@ -147,7 +166,7 @@ export default function TripWizard() {
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col pb-[130px]">
       <header className="flex flex-col gap-4 px-5 pt-4">
         <div className="flex items-center justify-between gap-3">
-          <IconButton label="סגירה" onClick={() => navigate('/')}>
+          <IconButton label={T.TripWizard.k104} onClick={() => navigate('/')}>
             <X size={20} aria-hidden="true" />
           </IconButton>
           <span className="min-w-0 truncate text-center text-[15px] font-semibold">{headline}</span>
@@ -155,12 +174,12 @@ export default function TripWizard() {
             {step + 1}/{STEPS.length}
           </span>
         </div>
-        <ol className="grid grid-cols-4 gap-1.5" aria-label={`שלב ${step + 1} מתוך ${STEPS.length}: ${STEPS[step]}`}>
+        <ol className="grid grid-cols-5 gap-1.5" aria-label={T.TripWizard.k103(step + 1, STEPS.length, STEPS[step])}>
           {STEPS.map((label, i) => (
             <li key={label} aria-current={i === step ? 'step' : undefined} className={cx('h-1 rounded-full', i <= step ? 'bg-accent' : 'bg-border-strong')}>
               <span className="sr-only">
                 {label}
-                {i < step && ' (הושלם)'}
+                {i < step && T.TripWizard.k102}
               </span>
             </li>
           ))}
@@ -172,6 +191,7 @@ export default function TripWizard() {
         {step === 1 && <WhenStep brief={brief} patch={patch} end={end} days={days} today={today} />}
         {step === 2 && <HowStep brief={brief} patch={patch} />}
         {step === 3 && <BudgetStep brief={brief} patch={patch} />}
+        {step === 4 && <FlightsStep brief={brief} patch={patch} end={end} />}
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-[560px] flex-col gap-2 border-t border-border bg-surface px-5 pt-3.5 pb-[max(20px,env(safe-area-inset-bottom))]">
@@ -179,22 +199,22 @@ export default function TripWizard() {
         {step === 1 && brief.start && (
           <div className="flex items-center justify-between text-[14px]">
             <span className="font-semibold">
-              {brief.monthOnly ? `מתחילים ב-${shortDate(brief.start)}` : `${shortDate(brief.start)} – ${shortDate(end)}`} · {totalNights(brief)} לילות
+              {brief.monthOnly ? T.TripWizard.k101(shortDate(brief.start)) : `${shortDate(brief.start)} – ${shortDate(end)}`} · {totalNights(brief)} {T.TripWizard.k100}
             </span>
             <span className="text-muted">
-              טיסה משוערת <strong className="font-semibold text-accent">₪{brief.flightPerPerson ?? 0}</strong> לאדם
+              {T.TripWizard.k99} <strong className="font-semibold text-accent">₪{brief.flightPerPerson ?? 0}</strong> {T.TripWizard.k43}
             </span>
           </div>
         )}
         <div className="flex gap-2">
           {step > 0 && (
-            <IconButton label="לשלב הקודם" onClick={back} className="!size-[52px] !rounded-2xl">
+            <IconButton label={T.TripWizard.k98} onClick={back} className="!size-[52px] !rounded-2xl">
               <ChevronRight size={22} aria-hidden="true" />
             </IconButton>
           )}
           {step === STEPS.length - 1 ? (
             <button type="button" onClick={finish} className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-semibold text-on-accent shadow-[0_10px_24px_var(--glow-accent)]">
-              בנו לי את הטיול
+              {T.TripWizard.k97}
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
           ) : (
@@ -204,7 +224,7 @@ export default function TripWizard() {
               onClick={() => go(step + 1)}
               className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-semibold text-on-accent transition-opacity duration-200 ease-out disabled:opacity-40"
             >
-              {step === 0 ? (ready ? 'המשך לתאריכים' : brief.legs.length ? 'יותר מדי לילות' : 'הוסיפו יעד כדי להמשיך') : step === 1 && !datesOk ? 'בחרו תאריכים' : step === 2 ? 'המשך לתקציב' : 'המשך'}
+              {step === 0 ? (ready ? T.TripWizard.k96 : brief.legs.length ? T.TripWizard.k95 : T.TripWizard.k94) : step === 1 && !datesOk ? T.TripWizard.k93 : step === 2 ? T.TripWizard.k92 : step === 3 ? T.TripWizard.k91 : T.TripWizard.k90}
               {ready && <ArrowLeft size={20} aria-hidden="true" />}
             </button>
           )}
@@ -261,8 +281,8 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] leading-tight font-bold">לאן נוסעים?</h1>
-        <p className="text-[15px] leading-[1.45] text-muted">לכל יעד בחרו כמה לילות, או ביקור של כמה שעות בלי לינה. אפשר לגרור כדי לשנות סדר.</p>
+        <h1 className="text-[28px] leading-tight font-bold">{T.TripWizard.k89}</h1>
+        <p className="text-[15px] leading-[1.45] text-muted">{T.TripWizard.k88}</p>
       </div>
 
       <button
@@ -273,15 +293,15 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
       >
         <Route size={20} aria-hidden="true" />
         <span className="flex flex-1 flex-col gap-px">
-          <span className="text-[15px] font-semibold">כבר יש לי מסלול</span>
-          <span className="text-xs">{legs.length ? 'אבנה את הימים בעצמי, בלי הצעות אוטומטיות' : 'הוסיפו קודם את הערים במסלול'}</span>
+          <span className="text-[15px] font-semibold">{T.TripWizard.k87}</span>
+          <span className="text-xs">{legs.length ? T.TripWizard.k86 : T.TripWizard.k85}</span>
         </span>
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <ol className="flex flex-col gap-2" aria-label="היעדים בטיול">
+          <ol className="flex flex-col gap-2" aria-label={T.TripWizard.k84}>
             {legs.map((leg, i) => (
               <Fragment key={leg.destination.id}>
                 {i > 0 && !visitBetween(brief, legs[i - 1].destination.id, leg.destination.name) && (
@@ -293,14 +313,14 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
                       className="mx-[26px] flex h-9 w-[calc(100%-52px)] items-center gap-2 border-s-2 border-dashed border-accent/40 ps-3 text-start text-[13px] font-medium text-accent"
                     >
                       <TrainFront size={16} aria-hidden="true" />
-                      <span className="flex-1">{transfers[i - 1] ? `מעבר: ${transfers[i - 1]}` : 'מעבר: איך עוברים?'}</span>
-                      <span className="font-semibold">{transfers[i - 1] ? 'שינוי' : 'בחירה'}</span>
+                      <span className="flex-1">{transfers[i - 1] ? T.TripWizard.k83(tv(transfers[i - 1])) : T.TripWizard.k82}</span>
+                      <span className="font-semibold">{transfers[i - 1] ? T.TripWizard.k81 : T.TripWizard.k80}</span>
                     </button>
                     {openTransfer === i - 1 && (
-                      <div className="flex flex-wrap gap-2 px-[26px] pt-1 pb-2" role="group" aria-label={`מעבר מ${legs[i - 1].destination.name} ל${leg.destination.name}`}>
+                      <div className="flex flex-wrap gap-2 px-[26px] pt-1 pb-2" role="group" aria-label={T.TripWizard.k79(legs[i - 1].destination.name, leg.destination.name)}>
                         {transferOptions(legs[i - 1].destination, leg.destination).map(({ mode: m }) => (
                           <Chip key={m} small on={transfers[i - 1] === m} onClick={() => setTransfer(i - 1, m)}>
-                            {m}
+                            {tv(m)}
                           </Chip>
                         ))}
                       </div>
@@ -321,7 +341,7 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
                   className="flex h-[52px] w-full items-center gap-2.5 rounded-card border-[1.5px] border-dashed border-border-strong px-4 text-[15px] text-muted"
                 >
                   <Plus size={20} className="text-accent" strokeWidth={2.25} aria-hidden="true" />
-                  הוספת עיר או מדינה
+                  {T.TripWizard.k78}
                 </button>
               )}
             </li>
@@ -333,25 +353,25 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
 
       {totalNights(brief) + 1 > MAX_TRIP_DAYS && (
         <p role="alert" className="rounded-card border border-dashed border-accent-2 bg-accent-2/6 px-3 py-2 text-[13px] text-accent-2">
-          אפשר לתכנן עד {MAX_TRIP_DAYS} ימים בטיול אחד. הפחיתו כמה לילות.
+          {T.TripWizard.k32} {MAX_TRIP_DAYS} {T.TripWizard.k77}
         </p>
       )}
 
       <section className="rounded-[20px] border border-border bg-surface px-3.5 py-1">
-        <h2 className="mt-3 mb-1 text-base font-semibold">מי נוסע?</h2>
+        <h2 className="mt-3 mb-1 text-base font-semibold">{T.TripWizard.k76}</h2>
         <div className="flex items-center justify-between border-b border-border py-2">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[15px] font-medium">מבוגרים</span>
-            <span className="text-xs text-muted">גיל 12 ומעלה</span>
+            <span className="text-[15px] font-medium">{T.TripWizard.k75}</span>
+            <span className="text-xs text-muted">{T.TripWizard.k74}</span>
           </div>
-          <RoundStepper value={brief.adults} min={1} max={12} label="מבוגרים" onChange={setAdults} />
+          <RoundStepper value={brief.adults} min={1} max={12} label={T.TripWizard.k73} onChange={setAdults} />
         </div>
         <div className="flex items-center justify-between pt-2 pb-2.5">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[15px] font-medium">ילדים</span>
-            <span className="text-xs text-muted">עד גיל 12</span>
+            <span className="text-[15px] font-medium">{T.TripWizard.k72}</span>
+            <span className="text-xs text-muted">{T.TripWizard.k71}</span>
           </div>
-          <RoundStepper value={brief.children.length} min={0} max={8} label="ילדים" onChange={setKids} />
+          <RoundStepper value={brief.children.length} min={0} max={8} label={T.TripWizard.k70} onChange={setKids} />
         </div>
       </section>
     </>
@@ -371,7 +391,7 @@ function LegRow({ leg, onNights, onRemove, onToVisit }: { leg: TripBrief['legs']
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cx('flex items-center gap-2.5 rounded-card border border-border bg-surface p-2', isDragging && 'relative z-10 shadow-[var(--float-shadow)]')}
     >
-      <span {...attributes} {...listeners} aria-label={`גרירה לשינוי סדר: ${name}`} className="flex shrink-0 cursor-grab touch-none items-center gap-2.5 rounded-tile">
+      <span {...attributes} {...listeners} aria-label={T.TripWizard.k69(name)} className="flex shrink-0 cursor-grab touch-none items-center gap-2.5 rounded-tile">
         {photo && !failed ? (
           <img src={photo.src} alt="" onError={() => setFailed(true)} className="size-[52px] rounded-tile object-cover" />
         ) : (
@@ -382,26 +402,26 @@ function LegRow({ leg, onNights, onRemove, onToVisit }: { leg: TripBrief['legs']
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-base font-semibold">{name}</span>
-        <span className="truncate text-xs text-muted">{leg.destination.kind === 'country' ? 'כל המדינה' : leg.destination.country}</span>
+        <span className="truncate text-xs text-muted">{leg.destination.kind === 'country' ? T.TripWizard.k68 : leg.destination.country}</span>
       </span>
-      <div className="flex items-center gap-1" role="group" aria-label={`לילות ב${name}`}>
+      <div className="flex items-center gap-1" role="group" aria-label={T.TripWizard.k67(name)}>
         {leg.nights <= 1 && onToVisit ? (
-          <button type="button" aria-label={`${name} לכמה שעות, בלי לינה`} title="כמה שעות, בלי לינה" onClick={onToVisit} className={cx(small, 'text-accent-2')}>
+          <button type="button" aria-label={T.TripWizard.k66(name)} title={T.TripWizard.k65} onClick={onToVisit} className={cx(small, 'text-accent-2')}>
             <Clock size={16} aria-hidden="true" />
           </button>
         ) : leg.nights <= 1 ? (
-          <button type="button" aria-label={`הסרת ${name}`} onClick={onRemove} className={cx(small, 'text-accent-2')}>
+          <button type="button" aria-label={T.TripWizard.k64(name)} onClick={onRemove} className={cx(small, 'text-accent-2')}>
             <Trash2 size={16} aria-hidden="true" />
           </button>
         ) : (
-          <button type="button" aria-label={`פחות לילות ב${name}`} onClick={() => onNights(leg.nights - 1)} className={small}>
+          <button type="button" aria-label={T.TripWizard.k63(name)} onClick={() => onNights(leg.nights - 1)} className={small}>
             <Minus size={16} aria-hidden="true" />
           </button>
         )}
         <span className="min-w-11 text-center text-sm font-semibold" aria-live="polite">
-          {leg.nights === 1 ? 'לילה 1' : `${leg.nights} לילות`}
+          {leg.nights === 1 ? T.TripWizard.k62 : T.TripWizard.k61(leg.nights)}
         </span>
-        <button type="button" aria-label={`עוד לילות ב${name}`} disabled={leg.nights >= 30} onClick={() => onNights(leg.nights + 1)} className={small}>
+        <button type="button" aria-label={T.TripWizard.k60(name)} disabled={leg.nights >= 30} onClick={() => onNights(leg.nights + 1)} className={small}>
           <Plus size={16} aria-hidden="true" />
         </button>
       </div>
@@ -411,8 +431,8 @@ function LegRow({ leg, onNights, onRemove, onToVisit }: { leg: TripBrief['legs']
 
 /* ---------- 2. when ---------- */
 
-const WEEKDAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
-const monthTitle = (ym: string) => new Intl.DateTimeFormat('he-IL', { month: 'long', year: 'numeric' }).format(new Date(`${ym}-01T12:00:00`))
+const WEEKDAYS = [T.TripWizard.k59, T.TripWizard.k58, T.TripWizard.k57, T.TripWizard.k56, T.TripWizard.k55, T.TripWizard.k54, T.TripWizard.k53]
+const monthTitle = (ym: string) => new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' }).format(new Date(`${ym}-01T12:00:00`))
 const shiftMonth = (ym: string, n: number) => addDays(`${ym}-15`, n * 30).slice(0, 7)
 const monthDays = (ym: string) => {
   const first = new Date(`${ym}-01T12:00:00`)
@@ -446,16 +466,16 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] leading-tight font-bold">מתי יוצאים?</h1>
+        <h1 className="text-[28px] leading-tight font-bold">{T.TripWizard.k52}</h1>
         <p className="text-[15px] leading-[1.45] text-muted">
-          מתחת לכל יום מופיע מחיר טיסה משוער לאדם. בחרו יום יציאה – החזרה מחושבת לפי {nights === 1 ? 'הלילה' : `${nights} הלילות`}.
+          {T.TripWizard.k51} {nights === 1 ? T.TripWizard.k50 : T.TripWizard.k49(nights)}.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded-tile bg-raised p-1" role="tablist" aria-label="סוג בחירה">
+      <div className="grid grid-cols-2 gap-1 rounded-tile bg-raised p-1" role="tablist" aria-label={T.TripWizard.k48}>
         {[
-          { id: false, label: 'תאריכים מדויקים' },
-          { id: true, label: 'גמיש – רק חודש' },
+          { id: false, label: T.TripWizard.k47 },
+          { id: true, label: T.TripWizard.k46 },
         ].map((o) => (
           <button
             key={o.label}
@@ -474,7 +494,7 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
       </div>
 
       {brief.monthOnly ? (
-        <ul className="grid grid-cols-2 gap-2" aria-label="בחירת חודש">
+        <ul className="grid grid-cols-2 gap-2" aria-label={T.TripWizard.k45}>
           {months.map((ym) => {
             const options = monthDays(ym).dates.filter((d) => d > today)
             const from = options.length ? Math.min(...options.map(price)) : 0
@@ -488,27 +508,27 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
                   className={cx('flex w-full flex-col items-start gap-0.5 rounded-card border px-4 py-3 text-start', on ? 'border-accent bg-accent text-on-accent' : 'border-border bg-surface')}
                 >
                   <span className="text-[15px] font-semibold">{monthTitle(ym)}</span>
-                  <span className={cx('text-xs', on ? 'text-on-accent/85' : 'text-muted')}>טיסה מ-₪{from} לאדם</span>
+                  <span className={cx('text-xs', on ? 'text-on-accent/85' : 'text-muted')}>{T.TripWizard.k44}{from} {T.TripWizard.k43}</span>
                 </button>
               </li>
             )
           })}
         </ul>
       ) : (
-        <section className="flex flex-col gap-2 rounded-[20px] border border-border bg-surface px-2.5 py-3" aria-label="לוח שנה">
+        <section className="flex flex-col gap-2 rounded-[20px] border border-border bg-surface px-2.5 py-3" aria-label={T.TripWizard.k42}>
           <div className="flex items-center justify-between px-1">
             <h2 className="text-[17px] font-semibold">{monthTitle(view)}</h2>
             <div className="flex gap-1">
               <button
                 type="button"
-                aria-label="חודש קודם"
+                aria-label={T.TripWizard.k41}
                 disabled={view <= today.slice(0, 7)}
                 onClick={() => setView(shiftMonth(view, -1))}
                 className="flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface disabled:opacity-35"
               >
                 <ChevronRight size={18} aria-hidden="true" />
               </button>
-              <button type="button" aria-label="חודש הבא" onClick={() => setView(shiftMonth(view, 1))} className="flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface">
+              <button type="button" aria-label={T.TripWizard.k40} onClick={() => setView(shiftMonth(view, 1))} className="flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface">
                 <ChevronLeft size={18} aria-hidden="true" />
               </button>
             </div>
@@ -526,7 +546,7 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
               const day = Number(iso.slice(8))
               if (iso <= today) {
                 return (
-                  <button key={iso} type="button" disabled aria-label={`${day}, לא זמין`} className="h-[50px] rounded-xl text-[15px] text-border-strong">
+                  <button key={iso} type="button" disabled aria-label={T.TripWizard.k39(day)} className="h-[50px] rounded-xl text-[15px] text-border-strong">
                     {day}
                   </button>
                 )
@@ -540,7 +560,7 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
                   key={iso}
                   type="button"
                   aria-pressed={start}
-                  aria-label={`${day} ב${monthTitle(view)}, טיסה משוערת ₪${p}${cheap ? ', זול' : ''}${start ? ', יום יציאה' : within ? ', בתוך הטיול' : ''}`}
+                  aria-label={T.TripWizard.k121(day, monthTitle(view), p, cheap ? T.TripWizard.k38 : '', start ? T.TripWizard.k37 : within ? T.TripWizard.k36 : '')}
                   onClick={() => pick(iso)}
                   className={cx(
                     'flex h-[50px] flex-col items-center justify-center gap-px rounded-xl transition-colors duration-200 ease-out',
@@ -555,20 +575,20 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
           </div>
           <div className="flex items-center gap-3.5 px-1 pt-1 text-xs text-muted">
             <span className="flex items-center gap-1.5">
-              <span className="font-bold text-accent">₪</span>מחיר זול לתאריך
+              <span className="font-bold text-accent">₪</span>{T.TripWizard.k35}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="size-3.5 rounded bg-accent/12" />
-              ימי הטיול
+              {T.TripWizard.k34}
             </span>
           </div>
         </section>
       )}
 
-      <p className="text-xs leading-relaxed text-muted">המחירים הם הערכה לפי מרחק, יום בשבוע ומועד ההזמנה – המחיר האמיתי ייקבע בהזמנה.</p>
+      <p className="text-xs leading-relaxed text-muted">{T.TripWizard.k33}</p>
       {brief.start && days > MAX_TRIP_DAYS && (
         <p role="alert" className="rounded-card border border-dashed border-accent-2 bg-accent-2/6 px-3 py-2 text-[13px] text-accent-2">
-          אפשר לתכנן עד {MAX_TRIP_DAYS} ימים בטיול אחד.
+          {T.TripWizard.k32} {MAX_TRIP_DAYS} {T.TripWizard.k31}
         </p>
       )}
     </>
@@ -585,13 +605,13 @@ function HowStep({ brief, patch }: StepProps) {
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] leading-tight font-bold">איך אתם מטיילים?</h1>
-        <p className="text-[15px] leading-[1.45] text-muted">לפי זה נבנה כל יום – כמה עצירות, איזה סוג, ואיך מגיעים ביניהן.</p>
+        <h1 className="text-[28px] leading-tight font-bold">{T.TripWizard.k30}</h1>
+        <p className="text-[15px] leading-[1.45] text-muted">{T.TripWizard.k29}</p>
       </div>
 
       <section className="flex flex-col gap-2">
-        <h2 className={heading}>קצב</h2>
-        <div role="radiogroup" aria-label="קצב הטיול" className="grid grid-cols-3 gap-2">
+        <h2 className={heading}>{T.TripWizard.k28}</h2>
+        <div role="radiogroup" aria-label={T.TripWizard.k27} className="grid grid-cols-3 gap-2">
           {(['relaxed', 'balanced', 'packed'] as const).map((p) => {
             const on = brief.pace === p
             const Icon = PACE_ICON[p]
@@ -616,27 +636,27 @@ function HowStep({ brief, patch }: StepProps) {
         </div>
       </section>
 
-      <section className="flex flex-col gap-2" role="group" aria-label="תחומי עניין">
+      <section className="flex flex-col gap-2" role="group" aria-label={T.TripWizard.k26}>
         <h2 className={heading}>
-          מה מעניין אתכם? <span className="font-normal">(אפשר כמה)</span>
+          {T.TripWizard.k25} <span className="font-normal">{T.TripWizard.k24}</span>
         </h2>
         <div className="flex flex-wrap gap-2">
           {INTERESTS.map((i) => (
             <Chip key={i} on={brief.interests.includes(i)} onClick={() => patch({ interests: toggleIn(brief.interests, i) })}>
-              {i}
+              {tv(i)}
             </Chip>
           ))}
         </div>
       </section>
 
       <section className="rounded-[20px] border border-border bg-surface px-3.5 py-0.5">
-        <SwitchRow on={brief.kosher} onChange={(kosher) => patch({ kosher })} title="מסעדות כשרות" hint="ואם אין בסביבה – צמחוני" divider />
-        <SwitchRow on={brief.shortWalks ?? true} onChange={(shortWalks) => patch({ shortWalks })} title="בלי הליכות ארוכות" hint="עד 15 דק׳ הליכה בין עצירות" />
+        <SwitchRow on={brief.kosher} onChange={(kosher) => patch({ kosher })} title={T.TripWizard.k23} hint={T.TripWizard.k22} divider />
+        <SwitchRow on={brief.shortWalks ?? true} onChange={(shortWalks) => patch({ shortWalks })} title={T.TripWizard.k21} hint={T.TripWizard.k20} />
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className={heading}>איך מתניידים?</h2>
-        <div role="radiogroup" aria-label="תחבורה בתוך הערים" className="flex flex-wrap gap-2">
+        <h2 className={heading}>{T.TripWizard.k19}</h2>
+        <div role="radiogroup" aria-label={T.TripWizard.k18} className="flex flex-wrap gap-2">
           {LOCAL_TRANSPORT.map((t) => {
             const on = transport === t
             return (
@@ -651,7 +671,7 @@ function HowStep({ brief, patch }: StepProps) {
                   on ? 'border-accent bg-accent/12 font-semibold text-accent' : 'border-border-strong bg-surface font-medium hover:border-accent',
                 )}
               >
-                {t}
+                {tv(t)}
               </button>
             )
           })}
@@ -688,7 +708,7 @@ function SwitchRow({ on, onChange, title, hint, divider }: { on: boolean; onChan
 /** Approximate shekels per euro, for the ₪ / € switch (estimates only) */
 const ILS_PER_EUR = 4
 const BAR_COLORS = ['bg-accent', 'bg-[#5FC2AE]', 'bg-[#D8C7A6]', 'bg-[#9AA1AB]']
-const TIER_DESC = { budget: 'הוסטל או גסטהאוס · אוכל רחוב', comfort: 'מלון 3–4 כוכבים במרכז', premium: 'מלון בוטיק · מסעדות שף' } as const
+const TIER_DESC = { budget: T.TripWizard.k17, comfort: T.TripWizard.k16, premium: T.TripWizard.k15 } as const
 
 function BudgetStep({ brief, patch }: StepProps) {
   const [eur, setEur] = useState(false)
@@ -700,12 +720,12 @@ function BudgetStep({ brief, patch }: StepProps) {
     <>
       <div className="flex items-end justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] leading-tight font-bold">כמה להוציא?</h1>
+          <h1 className="text-[28px] leading-tight font-bold">{T.TripWizard.k14}</h1>
           <p className="text-[15px] leading-[1.45] text-muted">
-            סה״כ ל-{people} נוסעים, כולל {brief.flightPerPerson ? 'טיסות ולינה' : 'לינה'}.
+            {T.TripWizard.k13}{people} {T.TripWizard.k12} {brief.flightPerPerson ? T.TripWizard.k11 : T.TripWizard.k8}.
           </p>
         </div>
-        <div role="group" aria-label="מטבע" className="flex shrink-0 rounded-xl bg-raised p-[3px]">
+        <div role="group" aria-label={T.TripWizard.k10} className="flex shrink-0 rounded-xl bg-raised p-[3px]">
           {[
             { on: !eur, label: '₪', set: false },
             { on: eur, label: '€', set: true },
@@ -723,15 +743,15 @@ function BudgetStep({ brief, patch }: StepProps) {
         </div>
       </div>
 
-      <div role="radiogroup" aria-label="רמת תקציב" className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label={T.TripWizard.k9} className="flex flex-col gap-2">
         {(['budget', 'comfort', 'premium'] as const).map((t) => {
           const e = estimate(brief, t)
           const on = chosen === t
           const parts = [
-            { label: 'לינה', value: e.lodging },
-            { label: 'טיסות', value: e.flights },
-            { label: 'אוכל', value: e.food },
-            { label: 'אטרקציות ונסיעות', value: e.attractions + e.intercity },
+            { label: T.TripWizard.k8, value: e.lodging },
+            { label: T.TripWizard.k7, value: e.flights },
+            { label: T.TripWizard.k6, value: e.food },
+            { label: T.TripWizard.k5, value: e.attractions + e.intercity },
           ].filter((p) => p.value > 0)
           return (
             <button
@@ -771,7 +791,7 @@ function BudgetStep({ brief, patch }: StepProps) {
                       </span>
                     ))}
                   </span>
-                  {!e.flights && <span className="text-xs text-muted">טיסות לא כלולות – בחרו יום יציאה בשלב התאריכים כדי לכלול הערכה.</span>}
+                  {!e.flights && <span className="text-xs text-muted">{T.TripWizard.k4}</span>}
                 </>
               )}
             </button>
@@ -781,7 +801,7 @@ function BudgetStep({ brief, patch }: StepProps) {
 
       <p className="flex items-start gap-2 text-[13px] leading-[1.45] text-muted">
         <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        הסכומים הם הערכה לפי רמת המחירים ביעד{eur ? ' (בשער משוער)' : ''}. המחיר הסופי ייקבע בהזמנה, ותוכלו לעקוב אחריו במסך התקציב.
+        {T.TripWizard.k3}{eur ? T.TripWizard.k2 : ''}{T.TripWizard.k1}
       </p>
     </>
   )

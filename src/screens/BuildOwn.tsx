@@ -16,8 +16,9 @@ import { visitsOnDay } from '../data/visits'
 import type { Day, Destination, Stop } from '../data/types'
 import { useTrip } from '../state/TripStore'
 import { href, navigate } from '../router'
+import { LOCALE, T } from '../i18n'
 
-const formatDay = (iso: string) => new Intl.DateTimeFormat('he-IL', { weekday: 'long' }).format(new Date(`${iso}T12:00:00`))
+const formatDay = (iso: string) => new Intl.DateTimeFormat(LOCALE, { weekday: 'long' }).format(new Date(`${iso}T12:00:00`))
 
 /** Which day was open (and, when leaving for a place page, how far down), so coming back lands on it */
 type RouteSpot = { day: string | null; y?: number }
@@ -65,9 +66,9 @@ export default function BuildOwn() {
   if (!leg) {
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 px-5 pt-16 text-center">
-        <p className="text-muted">לטיול הזה עוד אין ימים. בחרו יעד ותאריכים קודם.</p>
+        <p className="text-muted">{T.BuildOwn.k50}</p>
         <button type="button" onClick={() => navigate('/edit')} className="h-11 rounded-tile bg-accent px-5 font-semibold text-on-accent">
-          עריכת הטיול
+          {T.BuildOwn.k49}
         </button>
       </div>
     )
@@ -89,12 +90,12 @@ export default function BuildOwn() {
       <div className="flex flex-col gap-3 px-5 pt-4">
         <header className="flex items-center gap-3">
           {/* Back to the screen you came from (editing, the city screen…); the trip editor when opened directly */}
-          <IconButton label="חזרה" onClick={() => (history.length > 1 ? history.back() : navigate('/edit'))}>
+          <IconButton label={T.BuildOwn.k48} onClick={() => (history.length > 1 ? history.back() : navigate('/edit'))}>
             <ArrowRight size={20} aria-hidden="true" />
           </IconButton>
           <div className="flex flex-1 flex-col gap-0.5">
-            <h1 className="text-[22px] font-bold">המסלול שלי</h1>
-            <span className="text-[13px] text-muted">לחצו על השעה לשינוי, על המקום לפרטים</span>
+            <h1 className="text-[22px] font-bold">{T.BuildOwn.k47}</h1>
+            <span className="text-[13px] text-muted">{T.BuildOwn.k46}</span>
           </div>
         </header>
 
@@ -105,12 +106,12 @@ export default function BuildOwn() {
           className="flex h-12 items-center justify-center gap-2 rounded-[14px] border border-border-strong bg-surface text-sm font-medium"
         >
           <ClipboardPaste size={18} className="text-accent" aria-hidden="true" />
-          הדבקת מסלול מטקסט או מהערות
+          {T.BuildOwn.k45}
         </button>
-        {pasting && openDay && <PasteRoute dayId={openDay} dayLabel={`יום ${dayNumber(trip.days.find((d) => d.id === openDay)!)}`} near={leg.destination} onDone={() => setPasting(false)} />}
+        {pasting && openDay && <PasteRoute dayId={openDay} dayLabel={T.BuildOwn.k27(dayNumber(trip.days.find((d) => d.id === openDay)!))} near={leg.destination} onDone={() => setPasting(false)} />}
 
         {legs.length > 1 && (
-          <div role="tablist" aria-label="ערים" className={cx('grid gap-1 rounded-[14px] bg-raised p-1')} style={{ gridTemplateColumns: `repeat(${legs.length}, minmax(0, 1fr))` }}>
+          <div role="tablist" aria-label={T.BuildOwn.k44} className={cx('grid gap-1 rounded-[14px] bg-raised p-1')} style={{ gridTemplateColumns: `repeat(${legs.length}, minmax(0, 1fr))` }}>
             {legs.map((l, i) => {
               const nights = l.days.length - (i === legs.length - 1 ? 1 : 0)
               return (
@@ -122,7 +123,7 @@ export default function BuildOwn() {
                   onClick={() => pickCity(i)}
                   className={cx('h-10 truncate rounded-[11px] px-2 text-sm', i === city ? 'bg-surface font-semibold shadow-[0_1px_3px_rgba(21,24,29,0.1)]' : 'font-medium text-muted')}
                 >
-                  {l.destination.name} · {nights === 1 ? 'לילה' : `${nights} לילות`}
+                  {l.destination.name} · {nights === 1 ? T.BuildOwn.k43 : T.BuildOwn.k42(nights)}
                 </button>
               )
             })}
@@ -146,9 +147,9 @@ export default function BuildOwn() {
               )}
             >
               <span className="flex-1 text-[15px] font-semibold">
-                יום {dayNumber(d)} · {formatDay(d.date)} {shortDate(d.date)}
+                {T.BuildOwn.k26} {dayNumber(d)} · {formatDay(d.date)} {shortDate(d.date)}
               </span>
-              <span className={cx('text-[13px]', d.stops.length ? 'text-muted' : 'text-accent-2')}>{d.stops.length ? (d.stops.length === 1 ? 'מקום אחד' : `${d.stops.length} מקומות`) : 'עוד ריק – הוספה'}</span>
+              <span className={cx('text-[13px]', d.stops.length ? 'text-muted' : 'text-accent-2')}>{d.stops.length ? (d.stops.length === 1 ? T.BuildOwn.k3 : T.BuildOwn.k2(d.stops.length)) : T.BuildOwn.k41}</span>
               <ChevronDown size={18} className={d.stops.length ? '' : 'text-accent-2'} aria-hidden="true" />
             </button>
           ),
@@ -157,11 +158,11 @@ export default function BuildOwn() {
 
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-[560px] flex-col gap-2 border-t border-border bg-surface px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">
         <span className="text-center text-[13px] text-muted">
-          {placed === 1 ? 'מקום אחד' : `${placed} מקומות`}
-          {empty ? ` · ${empty === 1 ? 'יום אחד עוד פנוי' : `${empty} ימים עוד פנויים`}` : ''} · אפשר להשלים אחר כך
+          {placed === 1 ? T.BuildOwn.k3 : T.BuildOwn.k2(placed)}
+          {empty ? ` · ${empty === 1 ? T.BuildOwn.k40 : T.BuildOwn.k39(empty)}` : ''} {T.BuildOwn.k38}
         </span>
         <button type="button" onClick={() => navigate('/trip/schedule')} className="h-[52px] rounded-2xl bg-accent text-base font-semibold text-on-accent">
-          סידור הלו״ז ושמירה
+          {T.BuildOwn.k37}
         </button>
       </div>
     </div>
@@ -176,10 +177,10 @@ function LodgingRow({ destination, checkIn, checkOut, legIndex }: { destination:
     <a href={href(`/lodging/${legIndex}`)} className="flex items-center gap-2.5 rounded-2xl border border-border bg-surface px-3 py-2.5">
       <BedDouble size={20} className="shrink-0 text-accent" aria-hidden="true" />
       <span className="flex flex-1 flex-col gap-px">
-        <span className="text-xs text-muted">לינה ב{destination.name}</span>
-        <span className={cx('text-[15px] font-semibold', !stay && 'text-accent-2')}>{stay ? stay.name : 'עוד לא נבחרה'}</span>
+        <span className="text-xs text-muted">{T.BuildOwn.k36}{destination.name}</span>
+        <span className={cx('text-[15px] font-semibold', !stay && 'text-accent-2')}>{stay ? stay.name : T.BuildOwn.k35}</span>
       </span>
-      <span className="text-[13px] font-semibold text-accent">{stay ? 'שינוי' : 'מפה והמלצות'}</span>
+      <span className="text-[13px] font-semibold text-accent">{stay ? T.BuildOwn.k34 : T.BuildOwn.k33}</span>
     </a>
   )
 }
@@ -210,12 +211,12 @@ function OpenDay({ day, number, near, onClose }: { day: Day; number: number; nea
 
   const nameOf = (id: string | number) => day.stops.find((s) => s.id === id)?.name ?? ''
   const accessibility = {
-    screenReaderInstructions: { draggable: 'לגרירה: רווח, חצים להזזה, רווח לשחרור, Escape לביטול' },
+    screenReaderInstructions: { draggable: T.BuildOwn.k32 },
     announcements: {
-      onDragStart: ({ active }: { active: { id: string | number } }) => `${nameOf(active.id)} נגרר`,
+      onDragStart: ({ active }: { active: { id: string | number } }) => T.BuildOwn.k31(nameOf(active.id)),
       onDragOver: () => undefined,
-      onDragEnd: ({ active }: { active: { id: string | number } }) => `${nameOf(active.id)} שוחרר`,
-      onDragCancel: ({ active }: { active: { id: string | number } }) => `הגרירה של ${nameOf(active.id)} בוטלה`,
+      onDragEnd: ({ active }: { active: { id: string | number } }) => T.BuildOwn.k30(nameOf(active.id)),
+      onDragCancel: ({ active }: { active: { id: string | number } }) => T.BuildOwn.k29(nameOf(active.id)),
     },
   }
 
@@ -229,15 +230,15 @@ function OpenDay({ day, number, near, onClose }: { day: Day; number: number; nea
     dispatch({ type: 'setDayStops', dayId: day.id, stops: next })
     if (target !== partOf(stop.start)) {
       const now = next.find((s) => s.id === stop.id)!
-      notify({ name: stop.name, action: `עבר ל${PARTS.find((p) => p.id === target)!.label}`, from: stop.start, to: now.start, before: day.stops })
+      notify({ name: stop.name, action: T.BuildOwn.k28(PARTS.find((p) => p.id === target)!.label), from: stop.start, to: now.start, before: day.stops })
     }
   }
 
   return (
-    <section className="flex flex-col gap-2 rounded-card border-[1.5px] border-accent bg-surface p-2.5" aria-label={`יום ${number}`}>
+    <section className="flex flex-col gap-2 rounded-card border-[1.5px] border-accent bg-surface p-2.5" aria-label={T.BuildOwn.k27(number)}>
       <button type="button" aria-expanded onClick={onClose} className="flex min-h-8 items-center justify-between px-0.5 text-start">
         <span className="text-base font-bold">
-          יום {number} · {formatDay(day.date)} {shortDate(day.date)}
+          {T.BuildOwn.k26} {number} · {formatDay(day.date)} {shortDate(day.date)}
         </span>
         <ChevronUp size={18} aria-hidden="true" />
       </button>
@@ -278,7 +279,7 @@ function OpenDay({ day, number, near, onClose }: { day: Day; number: number; nea
               <bdi>{moved.name}</bdi> {moved.action}
             </span>
             <span className="text-xs opacity-75">
-              מ-{moved.from} ל-{moved.to}
+              {T.BuildOwn.k25}{moved.from} {T.BuildOwn.k24}{moved.to}
             </span>
           </span>
           <button
@@ -289,18 +290,18 @@ function OpenDay({ day, number, near, onClose }: { day: Day; number: number; nea
             }}
             className="h-9 shrink-0 rounded-[11px] bg-bg px-3 text-sm font-semibold text-text"
           >
-            ביטול
+            {T.BuildOwn.k23}
           </button>
         </div>
       )}
       <div className="grid grid-cols-2 gap-1.5 pt-1">
         <button type="button" onClick={() => setPicker({ part: firstOpenPart(day), tab: 'rec' })} className="flex h-[46px] items-center justify-center gap-1.5 rounded-[13px] bg-accent text-sm font-semibold text-on-accent">
           <Sparkles size={15} aria-hidden="true" />
-          מקומות מומלצים
+          {T.BuildOwn.k22}
         </button>
         <button type="button" onClick={() => setPicker({ part: firstOpenPart(day), tab: 'manual' })} className="flex h-[46px] items-center justify-center gap-1.5 rounded-[13px] border-[1.5px] border-accent text-sm font-semibold text-accent">
           <Plus size={15} aria-hidden="true" />
-          הוספה ידנית
+          {T.BuildOwn.k21}
         </button>
       </div>
       {picker && <RoutePicker day={day} number={number} near={near} initialPart={picker.part} initialTab={picker.tab} onClose={closePicker} />}
@@ -315,7 +316,7 @@ function OpenDay({ day, number, near, onClose }: { day: Day; number: number; nea
             const now = stops.find((s) => s.id === timingStop.id)!
             dispatch({ type: 'setDayStops', dayId: day.id, stops })
             setTiming(null)
-            notify({ name: timingStop.name, action: 'עודכן', from: timingStop.start, to: now.start, before: day.stops })
+            notify({ name: timingStop.name, action: T.BuildOwn.k20, from: timingStop.start, to: now.start, before: day.stops })
           }}
         />
       )}
@@ -340,7 +341,7 @@ function EmptyPart({ part, label, onOpen }: { part: DayPart; label: string; onOp
       onClick={onOpen}
       className={cx('h-[46px] rounded-[13px] border-[1.5px] border-dashed text-sm font-semibold text-accent-2', isOver ? 'border-accent bg-accent/12 text-accent' : 'border-accent-2/60 bg-accent-2/6')}
     >
-      {isOver ? `שחררו כאן · ${label}` : part === 'morning' ? 'הבוקר פנוי – מקום או בית קפה' : part === 'noon' ? 'הצהריים פנויים – מסעדה או מקום' : 'הערב פנוי – מסעדה או מקום'}
+      {isOver ? T.BuildOwn.k19(label) : part === 'morning' ? T.BuildOwn.k18 : part === 'noon' ? T.BuildOwn.k17 : T.BuildOwn.k16}
     </button>
   )
 }
@@ -367,7 +368,7 @@ function RouteCard({ stop, dayId, onTime, onRemove }: { stop: Stop; dayId: strin
       className={cx('flex min-h-[84px] items-stretch overflow-hidden rounded-2xl border border-border bg-surface', isDragging && 'relative z-10 border-2 border-accent shadow-[0_16px_32px_rgba(21,24,29,0.24)]')}
     >
       <div className="relative flex min-w-0 flex-1 items-center gap-2.5 p-1.5">
-        <a href={href(to)} aria-label={`${stop.name} – תמונות, דירוג וביקורות`} className="absolute inset-0" />
+        <a href={href(to)} aria-label={T.BuildOwn.k15(stop.name)} className="absolute inset-0" />
         {photo && !failed ? (
           <img src={photo.src} alt="" loading="lazy" onError={() => setFailed(true)} className="size-[72px] shrink-0 rounded-xl object-cover" />
         ) : (
@@ -378,14 +379,14 @@ function RouteCard({ stop, dayId, onTime, onRemove }: { stop: Stop; dayId: strin
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <bdi className="truncate text-[15px] font-semibold">{stop.name}</bdi>
           <span className="flex min-w-0 items-center gap-1.5">
-            <button type="button" onClick={onTime} aria-label={`שינוי השעה של ${stop.name}, עכשיו ${stop.start} עד ${stop.end}`} className="relative z-[1] inline-flex h-8 shrink-0 items-center gap-1 rounded-[9px] bg-accent/12 px-2 text-[13px] font-bold text-accent hover:bg-accent/20">
+            <button type="button" onClick={onTime} aria-label={T.BuildOwn.k14(stop.name, stop.start, stop.end)} className="relative z-[1] inline-flex h-8 shrink-0 items-center gap-1 rounded-[9px] bg-accent/12 px-2 text-[13px] font-bold text-accent hover:bg-accent/20">
               <Clock size={13} aria-hidden="true" />
               {timeRange(stop.start, stop.end)}
             </button>
             {stop.kind === 'food' ? (
-              <span className="truncate rounded-full bg-accent/12 px-1.5 py-px text-[11px] font-semibold text-accent">מסעדה</span>
+              <span className="truncate rounded-full bg-accent/12 px-1.5 py-px text-[11px] font-semibold text-accent">{T.BuildOwn.k13}</span>
             ) : stop.needsBooking && !stop.booked ? (
-              <span className="truncate rounded-full bg-accent-2/12 px-1.5 py-px text-[11px] font-semibold text-accent-2">להזמין מראש</span>
+              <span className="truncate rounded-full bg-accent-2/12 px-1.5 py-px text-[11px] font-semibold text-accent-2">{T.BuildOwn.k12}</span>
             ) : null}
           </span>
           <span className="truncate text-xs text-muted">
@@ -396,15 +397,15 @@ function RouteCard({ stop, dayId, onTime, onRemove }: { stop: Stop; dayId: strin
               </>
             ) : null}
             {type}
-            {manual ? ` · ${stop.note ?? (hasLocation(stop) ? 'המקום שלך' : 'בלי כתובת')}` : ''}
+            {manual ? ` · ${stop.note ?? (hasLocation(stop) ? T.BuildOwn.k11 : T.BuildOwn.k10)}` : ''}
           </span>
         </span>
       </div>
       <span className="flex w-[38px] shrink-0 flex-col items-center justify-between border-s border-border py-1 text-muted">
-        <button type="button" {...attributes} {...listeners} aria-label={`גרירה: ${stop.name}`} className="flex h-9 w-9 cursor-grab touch-none items-center justify-center">
+        <button type="button" {...attributes} {...listeners} aria-label={T.BuildOwn.k9(stop.name)} className="flex h-9 w-9 cursor-grab touch-none items-center justify-center">
           <GripVertical size={16} aria-hidden="true" />
         </button>
-        <button type="button" aria-label={`הסרת ${stop.name}`} onClick={onRemove} className="flex h-9 w-9 items-center justify-center hover:text-accent-2">
+        <button type="button" aria-label={T.BuildOwn.k8(stop.name)} onClick={onRemove} className="flex h-9 w-9 items-center justify-center hover:text-accent-2">
           <X size={16} aria-hidden="true" />
         </button>
       </span>
@@ -427,33 +428,33 @@ function PasteRoute({ dayId, dayLabel, near, onDone }: { dayId: string; dayLabel
     running.current = true
     const missed: string[] = []
     for (const [i, line] of lines.entries()) {
-      setStatus(`מחפש ${i + 1} מתוך ${lines.length}: ${line}`)
+      setStatus(T.BuildOwn.k7(i + 1, lines.length, line))
       const hit = (await searchPlaces(line, near).catch(() => []))[0]
       if (hit) dispatch({ type: 'addPlace', dayId, place: hit })
       else missed.push(line)
     }
     running.current = false
-    setStatus(missed.length ? `לא נמצאו: ${missed.join(', ')}` : '')
+    setStatus(missed.length ? T.BuildOwn.k6(missed.join(', ')) : '')
     if (!missed.length) onDone()
   }
   return (
     <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
       <label htmlFor="paste-route" className="text-[13px] text-muted">
-        מקום בכל שורה – הכל יתווסף ל{dayLabel}
+        {T.BuildOwn.k5}{dayLabel}
       </label>
       <textarea
         id="paste-route"
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={4}
-        placeholder={'כיכר הקומרסיו\nטירת סאו ז׳ורז׳ה\nTime Out Market'}
+        placeholder={T.BuildOwn.k4}
         className="rounded-xl border border-border-strong bg-surface p-3 text-sm outline-none focus:border-accent"
       />
       <div aria-live="polite" className="text-xs text-muted">
         {status}
       </div>
       <button type="button" disabled={!lines.length || running.current} onClick={run} className="h-11 rounded-xl bg-accent text-sm font-semibold text-on-accent disabled:opacity-40">
-        {lines.length ? `הוספת ${lines.length === 1 ? 'מקום אחד' : `${lines.length} מקומות`}` : 'הוספה'}
+        {lines.length ? T.BuildOwn.k51(lines.length === 1 ? T.BuildOwn.k3 : T.BuildOwn.k2(lines.length)) : T.BuildOwn.k1}
       </button>
     </div>
   )

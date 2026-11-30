@@ -30,6 +30,7 @@ import {
 import { href } from "../router";
 import { cx, IconTile, MODE_ICON, StopNode, Tag } from "./ui";
 import { usePlacePhoto } from "../data/cityPhoto";
+import { T } from '../i18n'
 
 interface Props {
   trip: Trip;
@@ -75,13 +76,13 @@ export default function Timeline({
         accessibility={{
           screenReaderInstructions: {
             draggable:
-              "כדי להזיז עצירה: רווח להרמה, חיצים להזזה, רווח שוב להנחה.",
+              T.Timeline.k15,
           },
         }}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <ol
-            aria-label="עצירות היום – אפשר לגרור לשינוי הסדר"
+            aria-label={T.Timeline.k14}
             className="flex flex-col"
           >
             {day.stops.map((s, i) => (
@@ -116,14 +117,14 @@ export default function Timeline({
             className="flex h-[52px] flex-1 items-center justify-center rounded-card border-[1.5px] border-dashed border-accent-2 bg-accent-2/6 px-3 text-center text-[15px] font-medium text-accent-2 transition-colors duration-200 ease-out hover:bg-accent-2/12"
           >
             {slot.wholeDay
-              ? "היום פנוי – הוספת עצירה"
-              : `${slotPartLabel(slot.start)} פנוי – הוספת עצירה`}
+              ? T.Timeline.k13
+              : T.Timeline.k12(slotPartLabel(slot.start))}
           </a>
         </div>
       )}
 
       {day.stops.length === 0 && !slot && !noSlot && (
-        <p className="text-muted">אין עצירות ביום הזה.</p>
+        <p className="text-muted">{T.Timeline.k11}</p>
       )}
     </div>
   );
@@ -214,7 +215,7 @@ function SortableStop({
         >
           <a
             href={href(`/place/${stop.id}`)}
-            aria-label={`פרטים על ${stop.name}`}
+            aria-label={T.Timeline.k6(stop.name)}
             className="shrink-0 rounded-tile"
           >
             <StopThumb
@@ -240,7 +241,7 @@ function SortableStop({
                 </span>
                 {status === "current" && (
                   <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent">
-                    עכשיו
+                    {T.Timeline.k10}
                   </span>
                 )}
               </span>
@@ -249,10 +250,10 @@ function SortableStop({
               </span>
               {(stop.heritage || stop.needsBooking) && (
                 <span className="flex flex-wrap gap-1.5">
-                  {stop.heritage && <Tag tone="accent">אתר מורשת</Tag>}
+                  {stop.heritage && <Tag tone="accent">{T.Timeline.k9}</Tag>}
                   {stop.needsBooking && (
                     <Tag tone={stop.booked ? "muted" : "orange"}>
-                      {stop.booked ? "הוזמן" : "הזמנה מראש"}
+                      {stop.booked ? T.Timeline.k8 : T.Timeline.k7}
                     </Tag>
                   )}
                 </span>
@@ -262,22 +263,22 @@ function SortableStop({
             <span className="flex gap-1.5">
               <a
                 href={href(`/place/${stop.id}`)}
-                aria-label={`פרטים על ${stop.name}`}
+                aria-label={T.Timeline.k6(stop.name)}
                 className="flex h-8 items-center gap-1 rounded-full border border-border-strong px-2.5 text-xs font-semibold text-text transition-colors duration-150 hover:bg-raised"
               >
                 <Info size={13} aria-hidden="true" />
-                פרטים
+                {T.Timeline.k5}
               </a>
               {hasLocation(stop) && (
               <a
                 href={directionsUrl(stop)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`ניווט אל ${stop.name} (נפתח בגוגל מפות)`}
+                aria-label={T.Timeline.k4(stop.name)}
                 className="flex h-8 items-center gap-1 rounded-full bg-accent px-2.5 text-xs font-semibold text-on-accent"
               >
                 <Navigation size={13} aria-hidden="true" />
-                ניווט
+                {T.Timeline.k3}
               </a>
               )}
             </span>
@@ -285,7 +286,7 @@ function SortableStop({
           <button
             type="button"
             onClick={onRemove}
-            aria-label={`הסרת ${stop.name} מהלו״ז`}
+            aria-label={T.Timeline.k2(stop.name)}
             className="flex h-11 w-8 shrink-0 items-center justify-center rounded-tile text-muted hover:text-accent-2"
           >
             <Trash2 size={17} aria-hidden="true" />
@@ -295,7 +296,7 @@ function SortableStop({
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
-            aria-label={`גרירה לשינוי סדר: ${stop.name}`}
+            aria-label={T.Timeline.k1(stop.name)}
             data-vaul-no-drag
             className="flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-tile text-muted hover:text-text active:cursor-grabbing"
           >

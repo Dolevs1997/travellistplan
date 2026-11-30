@@ -3,6 +3,7 @@ import { searchCities, type CityHit } from './citySearch'
 import { searchDestinations } from './destinations'
 import { distanceKm } from './helpers'
 import type { Destination } from './types'
+import { T } from '../i18n'
 
 export type DestinationHit = Destination & { admin?: string }
 
@@ -52,4 +53,4 @@ export function useDestinationSearch(query: string, limit = 6, skip: string[] = 
 }
 
 /** The small line under a destination's name: country, or region and country */
-export const destinationSub = (d: DestinationHit) => (d.kind === 'country' ? 'מדינה' : [d.admin, d.country].filter(Boolean).join(' · '))
+export const destinationSub = (d: DestinationHit) => (d.kind === 'country' ? T.useDestinationSearch.k1 : [d.admin, d.country].filter(Boolean).join(' · '))

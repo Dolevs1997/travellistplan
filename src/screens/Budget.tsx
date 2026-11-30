@@ -19,9 +19,10 @@ import { addDays } from '../data/brief'
 import { briefOf } from '../data/tripEdit'
 import type { Expense, Trip } from '../data/types'
 import { useTrip } from '../state/TripStore'
+import { T } from '../i18n'
 
 const ICONS: Record<string, LucideIcon> = { stay: BedDouble, flights: Plane, food: UtensilsCrossed, transport: TramFront, tickets: Ticket }
-const WEEKDAY = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
+const WEEKDAY = [T.Budget.k70, T.Budget.k69, T.Budget.k68, T.Budget.k67, T.Budget.k66, T.Budget.k65, T.Budget.k64]
 const dm = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}`
 const weekday = (iso: string) => WEEKDAY[new Date(`${iso}T12:00:00`).getDay()]
 
@@ -30,9 +31,9 @@ function dateLabel(iso: string, trip: Trip) {
   const today = todayIso()
   const d = trip.days.findIndex((x) => x.date === iso)
   const base = `${weekday(iso)} ${dm(iso)}`
-  if (iso === today) return `היום · ${base}`
-  if (iso === addDays(today, -1)) return `אתמול · ${base}`
-  return d >= 0 ? `${base} · יום ${d + 1}` : base
+  if (iso === today) return T.Budget.k63(base)
+  if (iso === addDays(today, -1)) return T.Budget.k62(base)
+  return d >= 0 ? T.Budget.k61(base, d + 1) : base
 }
 
 /** Budget and expenses: totals against the plan, today's spending, every expense by day, and what was paid before the trip */
@@ -82,9 +83,9 @@ export default function Budget() {
   const suggestions = [
     ...(trip.lodgings ?? [])
       .filter((l) => !expenses.some((e) => e.prepaid && e.title === l.name))
-      .map((l) => ({ id: `l-${l.id}`, title: l.name, categoryId: 'stay', meta: `${Math.max(1, Math.round((Date.parse(l.checkOut) - Date.parse(l.checkIn)) / 86_400_000))} לילות · לינה`, amount: undefined as number | undefined })),
+      .map((l) => ({ id: `l-${l.id}`, title: l.name, categoryId: 'stay', meta: T.Budget.k60(Math.max(1, Math.round((Date.parse(l.checkOut) - Date.parse(l.checkIn)) / 86_400_000))), amount: undefined as number | undefined })),
     ...(brief.flightsBooked && !expenses.some((e) => e.prepaid && e.categoryId === 'flights')
-      ? [{ id: 'flights', title: 'טיסות הלוך-חזור', categoryId: 'flights', meta: `${people} נוסעים · טיסות`, amount: brief.flightPerPerson ? (brief.flightPerPerson * people) / 4 : undefined }]
+      ? [{ id: 'flights', title: T.Budget.k59, categoryId: 'flights', meta: T.Budget.k58(people), amount: brief.flightPerPerson ? (brief.flightPerPerson * people) / 4 : undefined }]
       : []),
   ]
 
@@ -100,13 +101,13 @@ export default function Budget() {
     <div className="mx-auto min-h-full max-w-[560px] px-4 pt-4 pb-28">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h1 className="text-[28px] leading-tight font-bold">תקציב</h1>
+          <h1 className="text-[28px] leading-tight font-bold">{T.Budget.k57}</h1>
           <span className="text-xs text-muted">
             {trip.name}
-            {last ? ` · עודכן ${dateLabel(new Date(last.createdAt).toISOString().slice(0, 10), trip).split(' · ')[0]} ב-${new Date(last.createdAt).toTimeString().slice(0, 5)}` : ''}
+            {last ? T.Budget.k56(dateLabel(new Date(last.createdAt).toISOString().slice(0, 10), trip).split(' · ')[0], new Date(last.createdAt).toTimeString().slice(0, 5)) : ''}
           </span>
         </div>
-        <div role="group" aria-label="מטבע" className="flex shrink-0 rounded-xl bg-raised p-[3px]">
+        <div role="group" aria-label={T.Budget.k55} className="flex shrink-0 rounded-xl bg-raised p-[3px]">
           {(['ILS', 'EUR'] as const).map((c) => (
             <button
               key={c}
@@ -122,36 +123,36 @@ export default function Budget() {
       </header>
 
       <article className="mt-4 flex flex-col gap-3 rounded-[24px] bg-text p-5 text-bg">
-        <span className="text-[13px] opacity-75">הוצאתם עד עכשיו</span>
+        <span className="text-[13px] opacity-75">{T.Budget.k54}</span>
         <div className="flex items-baseline gap-2">
           <span className="text-[36px] leading-none font-bold">{m(totalSpent)}</span>
-          {totalPlanned > 0 && <span className="text-[15px] opacity-75">מתוך {m(totalPlanned)}</span>}
+          {totalPlanned > 0 && <span className="text-[15px] opacity-75">{T.Budget.k53} {m(totalPlanned)}</span>}
         </div>
         <div className="flex h-2.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
           <span className={cx('rounded-full transition-[width] duration-300 ease-out', left < 0 ? 'bg-[#F0A15E]' : 'bg-[#5FC2AE]')} style={{ width: `${pct}%` }} />
         </div>
         {totalPlanned > 0 ? (
           <div className="flex flex-col gap-0.5 text-[13px]">
-            <span className="font-semibold">{left >= 0 ? `נשארו ${m(left)}` : `חריגה של ${m(-left)}`}</span>
-            {totalPrepaid > 0 && <span className="opacity-75">מתוכם {m(totalPrepaid)} שולמו מראש</span>}
-            {estimated && <span className="opacity-75">התקציב לפי ההערכה מיצירת הטיול – אפשר לערוך</span>}
+            <span className="font-semibold">{left >= 0 ? T.Budget.k52(m(left)) : T.Budget.k51(m(-left))}</span>
+            {totalPrepaid > 0 && <span className="opacity-75">{T.Budget.k50} {m(totalPrepaid)} {T.Budget.k49}</span>}
+            {estimated && <span className="opacity-75">{T.Budget.k48}</span>}
           </div>
         ) : (
-          <span className="text-[13px] opacity-75">עוד לא נקבע תקציב לטיול הזה</span>
+          <span className="text-[13px] opacity-75">{T.Budget.k47}</span>
         )}
         {daily > 0 && (
           <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/10 px-3 py-2.5 text-[13px]">
             {todayIndex >= 0 ? (
               <>
                 <span>
-                  היום (יום {todayIndex + 1}): {m(spentToday)} מתוך ~{m(daily)}
+                  {T.Budget.k46} {todayIndex + 1}): {m(spentToday)} {T.Budget.k45}{m(daily)}
                 </span>
                 <span className={cx('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold', spentToday <= daily ? 'bg-[#5FC2AE] text-[#0E3B33]' : 'bg-[#F0A15E] text-[#4A2508]')}>
-                  {spentToday <= daily ? 'בקצב טוב' : 'מעל היומי'}
+                  {spentToday <= daily ? T.Budget.k44 : T.Budget.k43}
                 </span>
               </>
             ) : (
-              <span>תקציב יומי בטיול (אוכל, נסיעות ואטרקציות): ~{m(daily)}</span>
+              <span>{T.Budget.k42}{m(daily)}</span>
             )}
           </div>
         )}
@@ -164,7 +165,7 @@ export default function Budget() {
           className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-on-accent"
         >
           <Plus size={18} aria-hidden="true" />
-          הוספת הוצאה
+          {T.Budget.k41}
         </button>
         <button
           type="button"
@@ -172,7 +173,7 @@ export default function Budget() {
           className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-border-strong bg-surface text-[15px] font-semibold"
         >
           <Camera size={18} aria-hidden="true" />
-          צילום קבלה
+          {T.Budget.k40}
         </button>
         <input
           ref={receiptInput}
@@ -193,11 +194,11 @@ export default function Budget() {
       <section aria-labelledby="by-cat" className="mt-6 flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <h2 id="by-cat" className="text-lg font-bold">
-            לפי קטגוריה
+            {T.Budget.k39}
           </h2>
           <button type="button" onClick={() => setEditPlan(true)} className="flex items-center gap-1 text-[13px] font-semibold text-accent">
             <Pencil size={14} aria-hidden="true" />
-            עריכת התקציב
+            {T.Budget.k38}
           </button>
         </div>
         <ul className="flex flex-col rounded-[20px] border border-border bg-surface px-3.5 py-1">
@@ -218,7 +219,7 @@ export default function Budget() {
                     <span className="text-[13px] text-muted">
                       <b className="text-text">{m(s)}</b>
                       {p > 0 ? ` / ${m(p)}` : ''}
-                      {paid && <b className="text-accent"> · שולם</b>}
+                      {paid && <b className="text-accent"> {T.Budget.k37}</b>}
                     </span>
                   </div>
                   <div className="flex h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true">
@@ -234,7 +235,7 @@ export default function Budget() {
       <section aria-labelledby="all-exp" className="mt-6 flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <h2 id="all-exp" className="text-lg font-bold">
-            כל ההוצאות
+            {T.Budget.k36}
           </h2>
           <button
             type="button"
@@ -243,12 +244,12 @@ export default function Budget() {
             className={cx('flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[13px] font-medium', filter ? 'border-accent text-accent' : 'border-border-strong')}
           >
             <SlidersHorizontal size={14} aria-hidden="true" />
-            סינון{filter ? `: ${cats.find((c) => c.id === filter)?.label}` : ''}
+            {T.Budget.k35}{filter ? `: ${cats.find((c) => c.id === filter)?.label}` : ''}
           </button>
         </div>
         {showFilter && (
-          <div role="group" aria-label="סינון לפי קטגוריה" className="no-scrollbar flex gap-2 overflow-x-auto">
-            {[{ id: null, label: 'הכל' }, ...cats].map((c) => (
+          <div role="group" aria-label={T.Budget.k34} className="no-scrollbar flex gap-2 overflow-x-auto">
+            {[{ id: null, label: T.Budget.k33 }, ...cats].map((c) => (
               <button
                 key={c.id ?? 'all'}
                 type="button"
@@ -263,12 +264,12 @@ export default function Budget() {
         )}
 
         {byDate.size === 0 && paidBefore.length === 0 && suggestions.length === 0 && (
-          <p className="rounded-2xl bg-raised p-4 text-center text-sm text-muted">עוד אין הוצאות. הוסיפו הוצאה או צלמו קבלה.</p>
+          <p className="rounded-2xl bg-raised p-4 text-center text-sm text-muted">{T.Budget.k32}</p>
         )}
 
         {[...byDate.entries()].map(([date, list]) => (
           <div key={date} className="flex flex-col gap-1.5">
-            <h3 className="px-1 pt-1 text-xs font-semibold text-muted">{date ? dateLabel(date, trip) : 'ללא תאריך'}</h3>
+            <h3 className="px-1 pt-1 text-xs font-semibold text-muted">{date ? dateLabel(date, trip) : T.Budget.k31}</h3>
             <ul className="flex flex-col rounded-[20px] border border-border bg-surface px-3 py-0.5">
               {list.map((e, i) => (
                 <ExpenseRow key={e.id} e={e} trip={trip} m={m} divider={i < list.length - 1} onOpen={() => setEditing(e)} />
@@ -279,7 +280,7 @@ export default function Budget() {
 
         {(paidBefore.length > 0 || (suggestions.length > 0 && !filter)) && (
           <div className="flex flex-col gap-1.5">
-            <h3 className="px-1 pt-1 text-xs font-semibold text-muted">שולם מראש</h3>
+            <h3 className="px-1 pt-1 text-xs font-semibold text-muted">{T.Budget.k15}</h3>
             <ul className="flex flex-col rounded-[20px] border border-border bg-surface px-3 py-0.5">
               {paidBefore.map((e, i) => (
                 <ExpenseRow key={e.id} e={e} trip={trip} m={m} divider={i < paidBefore.length - 1 || (!filter && suggestions.length > 0)} onOpen={() => setEditing(e)} />
@@ -299,14 +300,14 @@ export default function Budget() {
                         <span className="truncate text-[15px] font-medium">{s.title}</span>
                         <span className="text-xs text-muted">{s.meta}</span>
                       </span>
-                      <span className="shrink-0 text-[13px] font-semibold text-accent">הוספת מחיר</span>
+                      <span className="shrink-0 text-[13px] font-semibold text-accent">{T.Budget.k30}</span>
                     </button>
                   </li>
                 ))}
             </ul>
           </div>
         )}
-        {legacy > 0 && !filter && <p className="px-1 text-xs text-muted">ועוד {m(legacy)} שנרשמו כסכומים לפי קטגוריה, בלי פירוט.</p>}
+        {legacy > 0 && !filter && <p className="px-1 text-xs text-muted">{T.Budget.k29} {m(legacy)} {T.Budget.k28}</p>}
       </section>
 
       <BottomNav active="budget" />
@@ -355,7 +356,7 @@ function ExpenseRow({ e, trip, m, divider, onOpen }: { e: Expense; trip: Trip; m
   const day = trip.days.find((d) => d.stops.some((s) => s.id === e.stopId))
   const stopN = day ? day.stops.findIndex((s) => s.id === e.stopId) + 1 : 0
   const fresh = Date.now() - e.createdAt < 10 * 60_000
-  const meta = [e.time, `${cat}${(e.qty ?? 1) > 1 ? ` ×${e.qty}` : ''}`, stopN ? `עצירה ${stopN}` : undefined].filter(Boolean).join(' · ')
+  const meta = [e.time, `${cat}${(e.qty ?? 1) > 1 ? ` ×${e.qty}` : ''}`, stopN ? T.Budget.k27(stopN) : undefined].filter(Boolean).join(' · ')
   return (
     <li className={cx(divider && 'border-b border-border')}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 py-3 text-start">
@@ -369,7 +370,7 @@ function ExpenseRow({ e, trip, m, divider, onOpen }: { e: Expense; trip: Trip; m
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-[15px] font-medium">{e.title}</span>
-            {fresh && <span className="shrink-0 rounded-full bg-accent/12 px-1.5 py-px text-[10px] font-semibold text-accent">חדש</span>}
+            {fresh && <span className="shrink-0 rounded-full bg-accent/12 px-1.5 py-px text-[10px] font-semibold text-accent">{T.Budget.k26}</span>}
           </span>
           <span className="truncate text-xs text-muted">{meta}</span>
         </span>
@@ -389,11 +390,11 @@ function Sheet({ title, onClose, children, footer }: { title: string; onClose: (
   }, [onClose])
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button type="button" aria-label="סגירה" onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
+      <button type="button" aria-label={T.Budget.k25} onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
       <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="relative flex max-h-[92vh] w-full max-w-[560px] flex-col rounded-t-[28px] bg-bg outline-none">
         <div className="flex items-center justify-between px-4 pt-4">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button type="button" aria-label="סגירה" onClick={onClose} className="flex size-9 items-center justify-center rounded-full bg-raised">
+          <button type="button" aria-label={T.Budget.k25} onClick={onClose} className="flex size-9 items-center justify-center rounded-full bg-raised">
             <X size={16} aria-hidden="true" />
           </button>
         </div>
@@ -453,16 +454,16 @@ function ExpenseSheet({
 
   return (
     <Sheet
-      title={initial.id ? 'עריכת הוצאה' : 'הוצאה חדשה'}
+      title={initial.id ? T.Budget.k24 : T.Budget.k23}
       onClose={onClose}
       footer={
         <div className="flex gap-2">
           <button type="button" disabled={!valid} onClick={save} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-on-accent disabled:opacity-40">
             <Check size={18} aria-hidden="true" />
-            שמירה
+            {T.Budget.k22}
           </button>
           {onDelete && (
-            <button type="button" onClick={onDelete} aria-label="מחיקת ההוצאה" className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border-strong text-accent-2">
+            <button type="button" onClick={onDelete} aria-label={T.Budget.k21} className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border-strong text-accent-2">
               <Trash2 size={18} aria-hidden="true" />
             </button>
           )}
@@ -471,7 +472,7 @@ function ExpenseSheet({
     >
       <div className="flex items-center gap-2">
         <label className="flex h-14 flex-1 items-center gap-2 rounded-2xl border-2 border-accent bg-surface px-3.5">
-          <span className="sr-only">סכום</span>
+          <span className="sr-only">{T.Budget.k20}</span>
           <span className="text-xl font-bold text-muted">{currency === 'ILS' ? '₪' : '€'}</span>
           <input
             value={amount}
@@ -482,7 +483,7 @@ function ExpenseSheet({
             className="min-w-0 flex-1 bg-transparent text-2xl font-bold outline-none"
           />
         </label>
-        <div role="group" aria-label="מטבע ההוצאה" className="flex shrink-0 rounded-xl bg-raised p-[3px]">
+        <div role="group" aria-label={T.Budget.k19} className="flex shrink-0 rounded-xl bg-raised p-[3px]">
           {(['ILS', 'EUR'] as const).map((c) => (
             <button
               key={c}
@@ -498,12 +499,12 @@ function ExpenseSheet({
       </div>
 
       <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-        על מה?
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="למשל: כרטיסים למנזר" className={cx(field, 'text-text')} />
+        {T.Budget.k18}
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={T.Budget.k17} className={cx(field, 'text-text')} />
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium text-muted">קטגוריה</span>
+        <span className="text-xs font-medium text-muted">{T.Budget.k16}</span>
         <div className="flex flex-wrap gap-1.5">
           {trip.budget.categories.map((c) => {
             const Icon = ICONS[c.id] ?? Ticket
@@ -525,8 +526,8 @@ function ExpenseSheet({
 
       <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5">
         <span className="flex flex-col">
-          <span className="text-[15px] font-medium">שולם מראש</span>
-          <span className="text-xs text-muted">טיסות, מלון או כרטיסים ששילמתם לפני הטיול</span>
+          <span className="text-[15px] font-medium">{T.Budget.k15}</span>
+          <span className="text-xs text-muted">{T.Budget.k14}</span>
         </span>
         <input type="checkbox" checked={prepaid} onChange={(e) => setPrepaid(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
       </label>
@@ -535,24 +536,24 @@ function ExpenseSheet({
         <>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-              יום
+              {T.Budget.k13}
               <select value={date} onChange={(e) => (setDate(e.target.value), setStopId(''))} className={cx(field, 'text-text')}>
                 {trip.days.map((d, i) => (
                   <option key={d.id} value={d.date}>
-                    יום {i + 1} · {dm(d.date)}
+                    {T.Budget.k13} {i + 1} · {dm(d.date)}
                   </option>
                 ))}
                 {!trip.days.some((d) => d.date === date) && <option value={date}>{dm(date)}</option>}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-              שעה
+              {T.Budget.k12}
               <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={cx(field, 'text-text')} />
             </label>
           </div>
           {day && day.stops.length > 0 && (
             <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-              איפה (לא חובה)
+              {T.Budget.k11}
               <select value={stopId} onChange={(e) => setStopId(e.target.value)} className={cx(field, 'text-text')}>
                 <option value="">—</option>
                 {day.stops.map((s, i) => (
@@ -567,15 +568,15 @@ function ExpenseSheet({
       )}
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[15px] font-medium">כמות</span>
+        <span className="text-[15px] font-medium">{T.Budget.k10}</span>
         <span className="flex items-center gap-2.5">
-          <button type="button" aria-label="פחות" onClick={() => setQty((q) => Math.max(1, q - 1))} className="flex size-9 items-center justify-center rounded-[10px] border border-border-strong">
+          <button type="button" aria-label={T.Budget.k9} onClick={() => setQty((q) => Math.max(1, q - 1))} className="flex size-9 items-center justify-center rounded-[10px] border border-border-strong">
             <Minus size={16} aria-hidden="true" />
           </button>
           <b className="min-w-6 text-center" aria-live="polite">
             {qty}
           </b>
-          <button type="button" aria-label="יותר" onClick={() => setQty((q) => Math.min(20, q + 1))} className="flex size-9 items-center justify-center rounded-[10px] border border-border-strong">
+          <button type="button" aria-label={T.Budget.k8} onClick={() => setQty((q) => Math.min(20, q + 1))} className="flex size-9 items-center justify-center rounded-[10px] border border-border-strong">
             <Plus size={16} aria-hidden="true" />
           </button>
         </span>
@@ -584,15 +585,15 @@ function ExpenseSheet({
       <div className="flex items-center gap-3">
         {receipt ? (
           <>
-            <img src={receipt} alt="הקבלה" className="size-16 rounded-xl object-cover" />
+            <img src={receipt} alt={T.Budget.k7} className="size-16 rounded-xl object-cover" />
             <button type="button" onClick={() => setReceipt(undefined)} className="text-[13px] font-medium text-accent-2">
-              הסרת הקבלה
+              {T.Budget.k6}
             </button>
           </>
         ) : (
           <button type="button" onClick={() => photo.current?.click()} className="flex h-10 items-center gap-2 rounded-xl border border-border-strong px-3 text-[13px] font-medium">
             <Camera size={16} aria-hidden="true" />
-            צירוף צילום קבלה
+            {T.Budget.k5}
           </button>
         )}
         <input
@@ -631,7 +632,7 @@ function PlanSheet({
   const total = Object.values(values).reduce((a, v) => a + (Number(v) || 0), 0)
   return (
     <Sheet
-      title="עריכת התקציב"
+      title={T.Budget.k4}
       onClose={onClose}
       footer={
         <button
@@ -640,12 +641,12 @@ function PlanSheet({
           className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-on-accent"
         >
           <Check size={18} aria-hidden="true" />
-          שמירה · סה״כ {cur === 'ILS' ? '₪' : '€'}
+          {T.Budget.k3} {cur === 'ILS' ? '₪' : '€'}
           {Math.round(total).toLocaleString('en-US')}
         </button>
       }
     >
-      <p className="text-[13px] text-muted">כמה אתם מתכננים להוציא בכל קטגוריה, לכל הנוסעים יחד.</p>
+      <p className="text-[13px] text-muted">{T.Budget.k2}</p>
       {trip.budget.categories.map((c) => {
         const Icon = ICONS[c.id] ?? Ticket
         return (
@@ -660,7 +661,7 @@ function PlanSheet({
                 value={values[c.id]}
                 onChange={(e) => setValues((v) => ({ ...v, [c.id]: e.target.value.replace(/\D/g, '') }))}
                 inputMode="numeric"
-                aria-label={`תקציב ${c.label}`}
+                aria-label={T.Budget.k1(c.label)}
                 className="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
               />
             </span>

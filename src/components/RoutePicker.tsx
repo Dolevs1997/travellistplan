@@ -12,22 +12,23 @@ import type { Day, Destination, PlaceInfo, StopKind } from '../data/types'
 import { href } from '../router'
 import { useTrip } from '../state/TripStore'
 import { cx } from './ui'
+import { T } from '../i18n'
 
 type Cat = 'suit' | ExploreCat
 const CATS: { id: ExploreCat; label: string }[] = [
-  { id: 'food', label: 'מסעדות' },
-  { id: 'cafes', label: 'בתי קפה' },
-  { id: 'sights', label: 'אטרקציות' },
-  { id: 'views', label: 'תצפיות' },
-  { id: 'museums', label: 'מוזיאונים' },
-  { id: 'nature', label: 'טבע' },
+  { id: 'food', label: T.RoutePicker.k60 },
+  { id: 'cafes', label: T.RoutePicker.k59 },
+  { id: 'sights', label: T.RoutePicker.k58 },
+  { id: 'views', label: T.RoutePicker.k57 },
+  { id: 'museums', label: T.RoutePicker.k56 },
+  { id: 'nature', label: T.RoutePicker.k52 },
 ]
 const MANUAL_KINDS: { kind: StopKind; label: string }[] = [
-  { kind: 'food', label: 'אוכל' },
-  { kind: 'heritage', label: 'אטרקציה' },
-  { kind: 'shopping', label: 'קניות' },
-  { kind: 'nature', label: 'טבע' },
-  { kind: 'street', label: 'אחר' },
+  { kind: 'food', label: T.RoutePicker.k55 },
+  { kind: 'heritage', label: T.RoutePicker.k54 },
+  { kind: 'shopping', label: T.RoutePicker.k53 },
+  { kind: 'nature', label: T.RoutePicker.k52 },
+  { kind: 'street', label: T.RoutePicker.k51 },
 ]
 const isFood = (p: ExplorePlace) => p.types.some((t) => ['restaurant', 'cafe', 'coffee_shop', 'bakery', 'bar', 'food'].includes(t))
 
@@ -54,20 +55,20 @@ export default function RoutePicker({ day, number, near, initialPart, initialTab
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button type="button" aria-label="סגירה" onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
-      <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`הוספה ליום ${number}`} className="relative flex h-[94vh] w-full max-w-[560px] flex-col rounded-t-[28px] bg-bg outline-none">
+      <button type="button" aria-label={T.RoutePicker.k48} onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
+      <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={T.RoutePicker.k50(number)} className="relative flex h-[94vh] w-full max-w-[560px] flex-col rounded-t-[28px] bg-bg outline-none">
         <div className="flex shrink-0 flex-col gap-2.5 px-4 pt-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[21px] font-bold">הוספה ליום {number}</h2>
-            <button type="button" aria-label="סגירה" onClick={onClose} className="flex size-9 items-center justify-center rounded-full bg-raised">
+            <h2 className="text-[21px] font-bold">{T.RoutePicker.k49} {number}</h2>
+            <button type="button" aria-label={T.RoutePicker.k48} onClick={onClose} className="flex size-9 items-center justify-center rounded-full bg-raised">
               <X size={15} aria-hidden="true" />
             </button>
           </div>
-          <div role="tablist" aria-label="איך מוסיפים" className="flex rounded-[13px] bg-raised p-[3px]">
+          <div role="tablist" aria-label={T.RoutePicker.k47} className="flex rounded-[13px] bg-raised p-[3px]">
             {(
               [
-                ['rec', 'מומלצים'],
-                ['manual', 'הוספה ידנית'],
+                ['rec', T.RoutePicker.k46],
+                ['manual', T.RoutePicker.k45],
               ] as const
             ).map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('h-10 flex-1 rounded-[10px] text-sm', tab === id ? 'bg-surface font-bold shadow-[0_1px_3px_rgba(21,24,29,0.1)]' : 'font-medium text-muted')}>
@@ -75,7 +76,7 @@ export default function RoutePicker({ day, number, near, initialPart, initialTab
               </button>
             ))}
           </div>
-          <div role="group" aria-label="חלק ביום" className="flex gap-1.5">
+          <div role="group" aria-label={T.RoutePicker.k44} className="flex gap-1.5">
             {PARTS.map((p) => {
               const slot = nextInPart(day, p.id)
               return (
@@ -87,7 +88,7 @@ export default function RoutePicker({ day, number, near, initialPart, initialTab
                   className={cx('flex h-12 flex-1 flex-col items-center justify-center gap-px rounded-[13px]', part === p.id ? 'border-2 border-accent bg-accent/8 text-accent' : 'border border-border bg-surface')}
                 >
                   <b className="text-sm font-semibold">{p.label}</b>
-                  <span className={cx('text-[11px]', part !== p.id && 'text-muted')}>{slot.free ? `פנוי מ-${fromMin(slot.start)}` : 'מלא'}</span>
+                  <span className={cx('text-[11px]', part !== p.id && 'text-muted')}>{slot.free ? T.RoutePicker.k43(fromMin(slot.start)) : T.RoutePicker.k42}</span>
                 </button>
               )
             })}
@@ -100,13 +101,13 @@ export default function RoutePicker({ day, number, near, initialPart, initialTab
           <div className="shrink-0 px-4 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]">
             <div role="status" className="flex items-center gap-2.5 rounded-[17px] bg-text py-2 ps-3.5 pe-2 text-bg">
               <span className="flex min-w-0 flex-1 flex-col">
-                <b className="text-sm">{added.length === 1 ? 'נוסף מקום אחד' : `נוספו ${added.length} מקומות`}</b>
+                <b className="text-sm">{added.length === 1 ? T.RoutePicker.k41 : T.RoutePicker.k40(added.length)}</b>
                 <span className="truncate text-xs opacity-75">
                   <bdi>{last.name}</bdi> · {timeRange(fromMin(last.start), fromMin(last.end))}
                 </span>
               </span>
               <button type="button" onClick={onClose} className="h-10 shrink-0 rounded-xl bg-bg px-4 text-sm font-semibold text-text">
-                סיום
+                {T.RoutePicker.k39}
               </button>
             </div>
           </div>
@@ -156,12 +157,12 @@ function Recommended({ day, near, part, onAdd }: { day: Day; near: Destination; 
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-auto px-4 pt-2.5 pb-3">
       <label className="flex h-11 shrink-0 items-center gap-2 rounded-[13px] border border-border-strong bg-surface px-3 focus-within:border-accent">
         <Search size={17} className="shrink-0" aria-hidden="true" />
-        <span className="sr-only">חיפוש בהמלצות</span>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש בתוך ההמלצות" enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
+        <span className="sr-only">{T.RoutePicker.k38}</span>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.RoutePicker.k37} enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
       </label>
       {!query && (
-        <div role="group" aria-label="קטגוריה" className="no-scrollbar -mx-4 flex shrink-0 gap-2 overflow-x-auto px-4">
-          {[{ id: 'suit' as Cat, label: `מתאים ${partInfo.to}` }, ...CATS].map((c) => (
+        <div role="group" aria-label={T.RoutePicker.k36} className="no-scrollbar -mx-4 flex shrink-0 gap-2 overflow-x-auto px-4">
+          {[{ id: 'suit' as Cat, label: T.RoutePicker.k35(partInfo.to) }, ...CATS].map((c) => (
             <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)} className={cx('flex h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px]', cat === c.id ? 'border-text bg-text font-semibold text-bg' : 'border-border bg-surface font-medium')}>
               {c.id === 'suit' && <Sparkles size={13} aria-hidden="true" />}
               {c.label}
@@ -169,17 +170,17 @@ function Recommended({ day, near, part, onAdd }: { day: Day; near: Destination; 
           ))}
         </div>
       )}
-      <h3 className="text-base font-bold">{query ? `תוצאות עבור "${query}"` : day.stops.length ? `ליד העצירות של היום` : `מומלץ באזור`}</h3>
+      <h3 className="text-base font-bold">{query ? T.RoutePicker.k34(query) : day.stops.length ? T.RoutePicker.k33 : T.RoutePicker.k32}</h3>
       {!exploreAvailable() ? (
-        <p className="rounded-card bg-raised p-3 text-sm text-muted">ההמלצות דורשות חיבור ל-Google Places, שלא מוגדר כאן. אפשר להוסיף בלשונית "הוספה ידנית".</p>
+        <p className="rounded-card bg-raised p-3 text-sm text-muted">{T.RoutePicker.k31}</p>
       ) : places === null ? (
         <p role="status" className="py-5 text-center text-sm text-muted">
-          מחפשים מקומות…
+          {T.RoutePicker.k30}
         </p>
       ) : failed ? (
-        <p className="py-5 text-center text-sm text-muted">לא הצלחנו לטעון המלצות כרגע. נסו שוב בעוד רגע, או הוסיפו ידנית.</p>
+        <p className="py-5 text-center text-sm text-muted">{T.RoutePicker.k29}</p>
       ) : list.length === 0 ? (
-        <p className="py-5 text-center text-sm text-muted">לא מצאנו מקומות כאלה באזור.</p>
+        <p className="py-5 text-center text-sm text-muted">{T.RoutePicker.k28}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {list.map(({ p, near: n, inTrip: t }) => {
@@ -187,7 +188,7 @@ function Recommended({ day, near, part, onAdd }: { day: Day; near: Destination; 
             const to = isFood(p) ? `/restaurant/${p.id}/${day.id}` : `/spot/${p.id}/${day.id}`
             return (
               <li key={p.id} className={cx('flex items-center gap-2.5 rounded-2xl border p-[7px]', t ? 'border-accent bg-accent/6' : 'border-border bg-surface')}>
-                <a href={href(t ? `/place/${t.stop.id}` : to)} aria-label={`${p.name} – פרטים`} className="flex min-w-0 flex-1 items-center gap-2.5">
+                <a href={href(t ? `/place/${t.stop.id}` : to)} aria-label={T.RoutePicker.k27(p.name)} className="flex min-w-0 flex-1 items-center gap-2.5">
                   <Thumb photo={p.photo} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <bdi className="truncate text-[15px] font-semibold">{p.name}</bdi>
@@ -202,14 +203,14 @@ function Recommended({ day, near, part, onAdd }: { day: Day; near: Destination; 
                     </span>
                     {n && n.km > 0.02 && (
                       <span className="truncate text-xs font-semibold text-accent">
-                        {n.km > 2 ? `${Math.round(n.km * 10) / 10} ק״מ` : `${n.minutes} דק׳ הליכה`} מ<bdi>{n.name.split(/ [–-] /)[0]}</bdi>
+                        {n.km > 2 ? T.RoutePicker.k26(Math.round(n.km * 10) / 10) : T.RoutePicker.k25(n.minutes)} {T.RoutePicker.k24}<bdi>{n.name.split(/ [–-] /)[0]}</bdi>
                       </span>
                     )}
                   </span>
                 </a>
                 {t ? (
                   <span className="flex shrink-0 flex-col items-center gap-px">
-                    <span aria-label="כבר בטיול" className="flex size-11 items-center justify-center rounded-[13px] bg-accent text-on-accent">
+                    <span aria-label={T.RoutePicker.k23} className="flex size-11 items-center justify-center rounded-[13px] bg-accent text-on-accent">
                       <Check size={20} aria-hidden="true" />
                     </span>
                     <b dir="ltr" className="text-[11px] text-accent">
@@ -219,7 +220,7 @@ function Recommended({ day, near, part, onAdd }: { day: Day; near: Destination; 
                 ) : (
                   <button
                     type="button"
-                    aria-label={`הוספת ${p.name} ${partInfo.to}`}
+                    aria-label={T.RoutePicker.k22(p.name, partInfo.to)}
                     onClick={() => onAdd(toPlaceInfo(p, query ? undefined : actual), nextInPart(day, part, p).start, DEFAULT_VISIT[kind])}
                     className="flex size-11 shrink-0 items-center justify-center rounded-[13px] border-[1.5px] border-accent text-accent hover:bg-accent/8"
                   >
@@ -231,7 +232,7 @@ function Recommended({ day, near, part, onAdd }: { day: Day; near: Destination; 
           })}
         </ul>
       )}
-      {list.length > 0 && <p className="text-center text-[11px] text-muted">דירוגים ותמונות: Google</p>}
+      {list.length > 0 && <p className="text-center text-[11px] text-muted">{T.RoutePicker.k21}</p>}
     </div>
   )
 }
@@ -375,7 +376,7 @@ function Manual({ day, near, part, onAdd }: { day: Day; near: Destination; part:
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-2.5 pb-3">
         <label className="flex shrink-0 flex-col gap-1 text-[13px] font-semibold text-muted">
-          שם המקום
+          {T.RoutePicker.k20}
           <span className="flex h-[46px] items-center gap-2 rounded-[13px] border-2 border-accent bg-surface px-3">
             <Search size={17} className="shrink-0 text-accent" aria-hidden="true" />
             <input
@@ -384,11 +385,11 @@ function Manual({ day, near, part, onAdd }: { day: Day; near: Destination; part:
                 setName(e.target.value)
                 setPicked(null)
               }}
-              placeholder="מסעדה, אטרקציה, או כל מקום אחר"
+              placeholder={T.RoutePicker.k19}
               className="min-w-0 flex-1 bg-transparent text-[15px] font-normal text-text outline-none placeholder:text-muted"
             />
             {name && (
-              <button type="button" aria-label="ניקוי" onClick={() => (setName(''), setPicked(null))} className="flex size-7 items-center justify-center rounded-full bg-raised">
+              <button type="button" aria-label={T.RoutePicker.k18} onClick={() => (setName(''), setPicked(null))} className="flex size-7 items-center justify-center rounded-full bg-raised">
                 <X size={13} aria-hidden="true" />
               </button>
             )}
@@ -398,7 +399,7 @@ function Manual({ day, near, part, onAdd }: { day: Day; near: Destination; part:
         {picked ? (
           <p className="flex shrink-0 items-center gap-2 rounded-[14px] bg-accent/8 px-3 py-2.5 text-[13px] font-semibold text-accent">
             <Check size={16} className="shrink-0" aria-hidden="true" />
-            <span className="min-w-0 truncate">נמצא: {picked.address ?? KIND_LABEL[picked.kind]}</span>
+            <span className="min-w-0 truncate">{T.RoutePicker.k17} {picked.address ?? KIND_LABEL[picked.kind]}</span>
           </p>
         ) : (
           query.length >= 2 &&
@@ -415,7 +416,7 @@ function Manual({ day, near, part, onAdd }: { day: Day; near: Destination; part:
               ))}
               <span className="flex min-h-11 items-center gap-2 text-sm font-semibold text-accent">
                 <Check size={16} className="shrink-0" aria-hidden="true" />
-                {hits.length ? 'לא ברשימה? נוסיף אותו כמקום שלך' : 'לא נמצא באזור. נוסיף אותו כמקום שלך'}
+                {hits.length ? T.RoutePicker.k16 : T.RoutePicker.k15}
               </span>
             </div>
           )
@@ -424,7 +425,7 @@ function Manual({ day, near, part, onAdd }: { day: Day; near: Destination; part:
         {!picked && (
           <>
             <fieldset className="flex shrink-0 flex-col gap-1">
-              <legend className="mb-1 text-[13px] font-semibold text-muted">סוג</legend>
+              <legend className="mb-1 text-[13px] font-semibold text-muted">{T.RoutePicker.k14}</legend>
               <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
                 {MANUAL_KINDS.map((k) => (
                   <button key={k.kind} type="button" aria-pressed={kind === k.kind} onClick={() => setKind(k.kind)} className={cx('h-9 shrink-0 rounded-full border px-3.5 text-[13px]', kind === k.kind ? 'border-text bg-text font-semibold text-bg' : 'border-border bg-surface font-medium')}>
@@ -435,14 +436,14 @@ function Manual({ day, near, part, onAdd }: { day: Day; near: Destination; part:
             </fieldset>
             <div className="flex shrink-0 flex-col gap-1">
               <label className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
-                כתובת (לא חובה, לניווט ולמפה)
+                {T.RoutePicker.k13}
                 <input
                   value={address}
                   onChange={(e) => {
                     setAddress(e.target.value)
                     setSpot(null)
                   }}
-                  placeholder="רחוב, עיר או קישור מגוגל מפות"
+                  placeholder={T.RoutePicker.k12}
                   className={cx(box, 'font-normal text-text placeholder:text-muted')}
                 />
               </label>
@@ -465,10 +466,10 @@ function Manual({ day, near, part, onAdd }: { day: Day; near: Destination; part:
               {spot ? (
                 <span className="flex items-center gap-1 text-xs font-semibold text-accent">
                   <Check size={13} aria-hidden="true" />
-                  המיקום נמצא. יהיה ניווט ומיקום במפה
+                  {T.RoutePicker.k11}
                 </span>
               ) : address.trim() ? (
-                <span className="text-xs text-muted">בחרו כתובת מהרשימה או הדביקו קישור מגוגל מפות, כדי שיהיה ניווט.</span>
+                <span className="text-xs text-muted">{T.RoutePicker.k10}</span>
               ) : null}
             </div>
           </>
@@ -476,34 +477,34 @@ function Manual({ day, near, part, onAdd }: { day: Day; near: Destination; part:
 
         <div className="grid shrink-0 grid-cols-2 gap-2">
           <label className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
-            שעה
+            {T.RoutePicker.k9}
             <input type="time" step={300} value={time} onChange={(e) => e.target.value && setTime(e.target.value)} className={cx(box, 'text-center font-bold text-text')} />
           </label>
           <div className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
-            כמה זמן
+            {T.RoutePicker.k8}
             <span className="flex h-[46px] items-center justify-between rounded-[13px] border border-border-strong bg-surface px-1.5 text-text">
-              <button type="button" aria-label="פחות זמן" onClick={() => setMinutes((m) => Math.max(15, m - 15))} className="flex size-[34px] items-center justify-center rounded-[9px] bg-raised">
+              <button type="button" aria-label={T.RoutePicker.k7} onClick={() => setMinutes((m) => Math.max(15, m - 15))} className="flex size-[34px] items-center justify-center rounded-[9px] bg-raised">
                 <Minus size={15} aria-hidden="true" />
               </button>
               <b className="text-sm" aria-live="polite">
                 {durationLabel(minutes)}
               </b>
-              <button type="button" aria-label="יותר זמן" onClick={() => setMinutes((m) => Math.min(12 * 60, m + 15))} className="flex size-[34px] items-center justify-center rounded-[9px] bg-raised">
+              <button type="button" aria-label={T.RoutePicker.k6} onClick={() => setMinutes((m) => Math.min(12 * 60, m + 15))} className="flex size-[34px] items-center justify-center rounded-[9px] bg-raised">
                 <Plus size={15} aria-hidden="true" />
               </button>
             </span>
           </div>
         </div>
-        {clash && <p className="shrink-0 text-xs text-accent-2">השעה חופפת ל<bdi>{clash.name}</bdi> ({timeRange(clash.start, clash.end)}). מה שאחרי המקום החדש יזוז בהתאם.</p>}
+        {clash && <p className="shrink-0 text-xs text-accent-2">{T.RoutePicker.k5}<bdi>{clash.name}</bdi> ({timeRange(clash.start, clash.end)}{T.RoutePicker.k4}</p>}
 
         <label className="flex shrink-0 flex-col gap-1 text-[13px] font-semibold text-muted">
-          הערה (לא חובה)
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="קוד כניסה, טלפון, מה להביא…" className={cx(box, 'font-normal text-text placeholder:text-muted')} />
+          {T.RoutePicker.k3}
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={T.RoutePicker.k2} className={cx(box, 'font-normal text-text placeholder:text-muted')} />
         </label>
       </div>
       <div className="shrink-0 border-t border-border px-4 pt-3 pb-3">
         <button type="button" disabled={!valid} onClick={save} className="h-[52px] w-full rounded-2xl bg-accent px-2 text-[15px] font-semibold whitespace-nowrap text-on-accent disabled:opacity-40">
-          הוספה {partTo} · {timeRange(time, fromMin(start + minutes))}
+          {T.RoutePicker.k1} {partTo} · {timeRange(time, fromMin(start + minutes))}
         </button>
       </div>
     </>

@@ -2,6 +2,7 @@ import { MapPin, Plus } from 'lucide-react'
 import { BottomNav, ScreenHeader } from '../components/ui'
 import { isSampleTrip, useTrip } from '../state/TripStore'
 import { navigate } from '../router'
+import { T } from '../i18n'
 
 /** Shown on trip screens (map, schedule, budget…) while no trip is open: no default city. */
 export default function NoTrip({ tab }: { tab: 'map' | 'schedule' | 'budget' }) {
@@ -15,13 +16,13 @@ export default function NoTrip({ tab }: { tab: 'map' | 'schedule' | 'budget' }) 
 
   return (
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col gap-5 px-5 pt-5 pb-[120px]">
-      <ScreenHeader eyebrow={tab === 'budget' ? 'תקציב' : 'הטיול שלי'} title="עוד לא נבחר יעד" />
+      <ScreenHeader eyebrow={tab === 'budget' ? T.NoTrip.k9 : T.NoTrip.k8} title={T.NoTrip.k7} />
       <section className="flex flex-col items-center gap-4 rounded-phone border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
         <span className="flex size-14 items-center justify-center rounded-full bg-raised text-muted" aria-hidden="true">
           <MapPin size={26} />
         </span>
         <p className="max-w-[280px] text-[15px] leading-relaxed text-muted">
-          {tab === 'budget' ? 'התקציב יופיע כאן אחרי שתתכננו טיול.' : 'המפה והלו״ז יופיעו כאן אחרי שתבחרו לאן נוסעים.'}
+          {tab === 'budget' ? T.NoTrip.k6 : T.NoTrip.k5}
         </p>
         <button
           type="button"
@@ -29,14 +30,14 @@ export default function NoTrip({ tab }: { tab: 'map' | 'schedule' | 'budget' }) 
           className="flex h-12 items-center gap-2 rounded-tile bg-accent px-5 text-[15px] font-semibold text-on-accent"
         >
           <Plus size={18} aria-hidden="true" />
-          תכנון טיול חדש
+          {T.NoTrip.k4}
         </button>
       </section>
 
       {own.length > 0 && (
         <section className="flex flex-col gap-2" aria-labelledby="open-existing">
           <h2 id="open-existing" className="text-lg font-semibold">
-            או פתחו טיול קיים
+            {T.NoTrip.k3}
           </h2>
           <ul className="flex flex-col gap-2">
             {own.map((t) => (
@@ -50,7 +51,7 @@ export default function NoTrip({ tab }: { tab: 'map' | 'schedule' | 'budget' }) 
                   className="flex min-h-[52px] w-full items-center justify-between rounded-card border border-border bg-surface px-4 text-start"
                 >
                   <span className="text-[15px] font-semibold">{t.name}</span>
-                  <span className="text-[13px] text-muted">{t.destination ? `${t.days.length} ימים` : 'ללא יעד'}</span>
+                  <span className="text-[13px] text-muted">{t.destination ? T.NoTrip.k2(t.days.length) : T.NoTrip.k1}</span>
                 </button>
               </li>
             ))}

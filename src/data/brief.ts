@@ -2,17 +2,18 @@ import type { Destination, Trip, TripBrief } from './types'
 import { DESTINATIONS } from './destinations'
 import { isoRange, shortDate } from './helpers'
 import type { PlanOp } from './aiPlan'
+import { T } from '../i18n'
 
 /** The answers of the new-trip wizard (where, who, when, how, how much), also kept on the trip */
 
-export const PACE_LABEL = { relaxed: 'רגוע', balanced: 'מאוזן', packed: 'אינטנסיבי' } as const
+export const PACE_LABEL = { relaxed: T.brief.k17, balanced: T.brief.k16, packed: T.brief.k15 } as const
 export const PACE_HINT = {
-  relaxed: '2 עצירות ביום',
-  balanced: '3–4 עצירות',
-  packed: '5+ עצירות',
+  relaxed: T.brief.k14,
+  balanced: T.brief.k13,
+  packed: T.brief.k12,
 } as const
-export const TIER_LABEL = { budget: 'חסכוני', comfort: 'נוח', premium: 'מפנק' } as const
-export const TIER_HINT = { budget: 'מלון 3★ · פשוט', comfort: 'מלון 4★ · מרכזי', premium: 'מלון 5★' } as const
+export const TIER_LABEL = { budget: T.brief.k11, comfort: T.brief.k10, premium: T.brief.k9 } as const
+export const TIER_HINT = { budget: T.brief.k8, comfort: T.brief.k7, premium: T.brief.k6 } as const
 
 export const INTERESTS = ['היסטוריה ותרבות', 'אוכל', 'טבע', 'תצפיות', 'חיי לילה', 'שופינג']
 export const LOCAL_TRANSPORT = ['תחבורה ציבורית', 'רכב שכור', 'מוניות']
@@ -47,7 +48,7 @@ export function addDays(iso: string, n: number) {
   return `${d.getFullYear()}-${m}-${day}`
 }
 
-export const roomsText = (n: number) => (n === 1 ? 'חדר אחד' : `${n} חדרים`)
+export const roomsText = (n: number) => (n === 1 ? T.brief.k5 : T.brief.k4(n))
 
 export const totalNights = (b: TripBrief) => b.legs.reduce((n, l) => n + l.nights, 0)
 export const travelers = (b: TripBrief) => b.adults + b.children.length
@@ -157,7 +158,7 @@ export function lodgingLinks(b: TripBrief, name: string, checkIn: string, checkO
   return [
     { id: 'booking', label: 'Booking.com', url: booking.toString() },
     { id: 'airbnb', label: 'Airbnb', url: airbnb.toString() },
-    { id: 'google', label: 'Google מלונות', url: google.toString() },
+    { id: 'google', label: T.brief.k3, url: google.toString() },
   ]
 }
 
@@ -205,8 +206,8 @@ export function skeletonOps(b: TripBrief): PlanOp[] {
 export function summaryChips(b: TripBrief, upTo: number) {
   const chips: string[] = []
   if (upTo > 0 && b.legs.length) chips.push(b.legs.length > 1 ? `${b.legs.map((l) => l.destination.name).join(' · ')}` : b.legs[0].destination.name)
-  if (upTo > 1) chips.push(`${b.adults} מבוגרים${b.children.length ? ` + ${b.children.length} ילדים` : ''} · ${roomsText(b.rooms)}`)
-  if (upTo > 2 && b.start) chips.push(b.monthOnly ? `מתחילים ${shortDate(b.start)}` : `⁦${shortDate(b.start)} – ${shortDate(endDateOf(b))}⁩`)
+  if (upTo > 1) chips.push(T.brief.k18(b.adults, b.children.length ? T.brief.k2(b.children.length) : '', roomsText(b.rooms)))
+  if (upTo > 2 && b.start) chips.push(b.monthOnly ? T.brief.k1(shortDate(b.start)) : `⁦${shortDate(b.start)} – ${shortDate(endDateOf(b))}⁩`)
   return chips
 }
 

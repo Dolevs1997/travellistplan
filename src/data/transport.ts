@@ -1,6 +1,7 @@
 import { priceLevel } from './brief'
 import { distanceKm } from './helpers'
 import type { Destination } from './types'
+import { T } from '../i18n'
 
 /**
  * Rough estimates for moving between destinations and renting a car. These are models from
@@ -26,7 +27,7 @@ export interface TransferOption {
 const roundHalf = (h: number) => Math.max(0.5, Math.round(h * 2) / 2)
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5)
 
-export const hoursLabel = (h: number) => (h < 1 ? `כ-${Math.round(h * 60)} דק׳` : h === 1 ? 'כשעה' : h === 2 ? 'כשעתיים' : `כ-${h} שעות`)
+export const hoursLabel = (h: number) => (h < 1 ? T.transport.k17(Math.round(h * 60)) : h === 1 ? T.transport.k16 : h === 2 ? T.transport.k15 : T.transport.k14(h))
 
 const mapsDir = (a: Destination, b: Destination, mode: 'transit' | 'driving') =>
   `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${mode}`
@@ -64,7 +65,7 @@ export function transferOptions(a: Destination, b: Destination): TransferOption[
       hours: roundHalf(km / 110 + 0.3),
       low: round5((0.06 * km + 6) * level),
       high: round5((0.1 * km + 10) * level),
-      note: 'מתחנה מרכזית לתחנה מרכזית',
+      note: T.transport.k13,
       url: mapsDir(a, b, 'transit'),
     },
     {
@@ -72,7 +73,7 @@ export function transferOptions(a: Destination, b: Destination): TransferOption[
       hours: roundHalf(km / 75 + 0.3),
       low: round5((0.03 * km + 3) * level),
       high: round5((0.06 * km + 6) * level),
-      note: 'בדרך כלל הכי זול',
+      note: T.transport.k12,
       url: mapsDir(a, b, 'transit'),
     },
     {
@@ -80,7 +81,7 @@ export function transferOptions(a: Destination, b: Destination): TransferOption[
       hours: roundHalf(km / 700 + 0.5),
       low: round5(40 + 0.04 * km),
       high: round5(80 + 0.08 * km),
-      note: 'זמן באוויר, בלי הזמן בשדות',
+      note: T.transport.k11,
       url: flightsUrl,
     },
     {
@@ -89,7 +90,7 @@ export function transferOptions(a: Destination, b: Destination): TransferOption[
       low: round5(0.1 * km * level),
       high: round5(0.16 * km * level),
       perCar: true,
-      note: 'דלק ואגרות',
+      note: T.transport.k10,
       url: mapsDir(a, b, 'driving'),
     },
     {
@@ -97,7 +98,7 @@ export function transferOptions(a: Destination, b: Destination): TransferOption[
       hours: roundHalf(km / 40 + 0.5),
       low: 0,
       high: 0,
-      note: 'רק אם יש קו בקטע הזה – בדקו באתר',
+      note: T.transport.k9,
       url: 'https://www.directferries.com/',
     },
   ]
@@ -127,10 +128,10 @@ export interface RentalCompany {
 }
 
 export const RENTAL_COMPANIES: RentalCompany[] = [
-  { id: 'sixt', name: 'Sixt', url: 'https://www.sixt.com/', factor: 1.08, car: { small: 'Peugeot 208 או דומה', family: 'VW Tiguan או דומה' } },
-  { id: 'europcar', name: 'Europcar', url: 'https://www.europcar.com/', factor: 1, car: { small: 'Renault Clio או דומה', family: 'Peugeot 3008 או דומה' } },
-  { id: 'hertz', name: 'Hertz', url: 'https://www.hertz.com/', factor: 1.15, car: { small: 'VW Polo או דומה', family: 'Toyota RAV4 או דומה' } },
-  { id: 'avis', name: 'Avis', url: 'https://www.avis.com/', factor: 1.12, car: { small: 'Opel Corsa או דומה', family: 'Skoda Kodiaq או דומה' } },
+  { id: 'sixt', name: 'Sixt', url: 'https://www.sixt.com/', factor: 1.08, car: { small: T.transport.k8, family: T.transport.k7 } },
+  { id: 'europcar', name: 'Europcar', url: 'https://www.europcar.com/', factor: 1, car: { small: T.transport.k6, family: T.transport.k5 } },
+  { id: 'hertz', name: 'Hertz', url: 'https://www.hertz.com/', factor: 1.15, car: { small: T.transport.k4, family: T.transport.k3 } },
+  { id: 'avis', name: 'Avis', url: 'https://www.avis.com/', factor: 1.12, car: { small: T.transport.k2, family: T.transport.k1 } },
 ]
 
 export const RENTAL_COMPARE_URL = 'https://www.rentalcars.com/'

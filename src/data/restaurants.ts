@@ -1,4 +1,5 @@
 import type { Day } from './types'
+import { T } from '../i18n'
 
 export type RestaurantCity = 'lisbon' | 'sintra' | 'porto'
 
@@ -18,9 +19,9 @@ export const CITY_QUERY: Record<RestaurantCity, string> = {
 }
 
 export const CITY_LABEL: Record<RestaurantCity, string> = {
-  lisbon: 'ליסבון',
-  sintra: 'סינטרה',
-  porto: 'פורטו',
+  lisbon: T.restaurants.k21,
+  sintra: T.restaurants.k20,
+  porto: T.restaurants.k19,
 }
 
 /**
@@ -30,21 +31,21 @@ export const CITY_LABEL: Record<RestaurantCity, string> = {
  */
 export const RESTAURANTS: Record<RestaurantCity, Restaurant[]> = {
   lisbon: [
-    { id: 'r-ramiro', name: 'Cervejaria Ramiro', cuisine: 'פירות ים', area: 'אינטנדנטה' },
-    { id: 'r-flores', name: 'Taberna da Rua das Flores', cuisine: 'טברנה פורטוגלית', area: 'שיאדו' },
-    { id: 'r-cevicheria', name: 'A Cevicheria', cuisine: 'פרואני', area: 'פרינסיפה ריאל' },
-    { id: 'r-belcanto', name: 'Belcanto', cuisine: 'פיין דיינינג', area: 'שיאדו' },
+    { id: 'r-ramiro', name: 'Cervejaria Ramiro', cuisine: T.restaurants.k18, area: T.restaurants.k17 },
+    { id: 'r-flores', name: 'Taberna da Rua das Flores', cuisine: T.restaurants.k6, area: T.restaurants.k13 },
+    { id: 'r-cevicheria', name: 'A Cevicheria', cuisine: T.restaurants.k16, area: T.restaurants.k15 },
+    { id: 'r-belcanto', name: 'Belcanto', cuisine: T.restaurants.k14, area: T.restaurants.k13 },
   ],
   sintra: [
-    { id: 'r-tascantiga', name: 'Tascantiga', cuisine: 'טאפאס פורטוגלי', area: 'מרכז סינטרה' },
-    { id: 'r-incomum', name: 'Incomum by Luís Santos', cuisine: 'מטבח עכשווי', area: 'מרכז סינטרה' },
-    { id: 'r-piriquita', name: 'Piriquita', cuisine: 'מאפייה וקינוחים', area: 'מרכז סינטרה' },
+    { id: 'r-tascantiga', name: 'Tascantiga', cuisine: T.restaurants.k12, area: T.restaurants.k9 },
+    { id: 'r-incomum', name: 'Incomum by Luís Santos', cuisine: T.restaurants.k11, area: T.restaurants.k9 },
+    { id: 'r-piriquita', name: 'Piriquita', cuisine: T.restaurants.k10, area: T.restaurants.k9 },
   ],
   porto: [
-    { id: 'r-guedes', name: 'Casa Guedes', cuisine: 'כריכי חזיר', area: 'באליאו' },
-    { id: 'r-mercadores', name: 'Taberna dos Mercadores', cuisine: 'טברנה פורטוגלית', area: 'ריביירה' },
-    { id: 'r-avillez', name: 'Cantinho do Avillez', cuisine: 'מטבח פורטוגלי מודרני', area: 'מרכז העיר' },
-    { id: 'r-paparico', name: 'O Paparico', cuisine: 'מטבח מסורתי', area: 'קושטה קבראל' },
+    { id: 'r-guedes', name: 'Casa Guedes', cuisine: T.restaurants.k8, area: T.restaurants.k7 },
+    { id: 'r-mercadores', name: 'Taberna dos Mercadores', cuisine: T.restaurants.k6, area: T.restaurants.k5 },
+    { id: 'r-avillez', name: 'Cantinho do Avillez', cuisine: T.restaurants.k4, area: T.restaurants.k3 },
+    { id: 'r-paparico', name: 'O Paparico', cuisine: T.restaurants.k2, area: T.restaurants.k1 },
   ],
 }
 

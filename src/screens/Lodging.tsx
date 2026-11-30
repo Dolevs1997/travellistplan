@@ -13,21 +13,22 @@ import { useTrip } from '../state/TripStore'
 import type { Lodging } from '../data/types'
 import { useTheme } from '../theme'
 import { navigate, prefersReducedMotion } from '../router'
+import { T } from '../i18n'
 
 type Area = 'stops' | 'center' | 'map'
 type Filter = 'all' | 'hotel' | 'apartment' | 'hostel'
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'הכל' },
-  { id: 'hotel', label: 'מלונות' },
-  { id: 'apartment', label: 'דירות' },
-  { id: 'hostel', label: 'הוסטלים' },
+  { id: 'all', label: T.Lodging.k113 },
+  { id: 'hotel', label: T.Lodging.k112 },
+  { id: 'apartment', label: T.Lodging.k111 },
+  { id: 'hostel', label: T.Lodging.k110 },
 ]
 type Walk = 0 | 5 | 10 | 15
 const WALKS: { id: Walk; label: string }[] = [
-  { id: 0, label: 'על המקום עצמו' },
-  { id: 5, label: 'עד 5 דק׳ הליכה' },
-  { id: 10, label: 'עד 10 דק׳ הליכה' },
-  { id: 15, label: 'עד 15 דק׳ הליכה' },
+  { id: 0, label: T.Lodging.k109 },
+  { id: 5, label: T.Lodging.k108 },
+  { id: 10, label: T.Lodging.k107 },
+  { id: 15, label: T.Lodging.k106 },
 ]
 const walkMeters = (w: Walk) => (w === 0 ? ON_STREET_M : w * WALK_M_PER_MIN)
 type Sort = 'near' | 'rating'
@@ -110,9 +111,9 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
   if (!leg) {
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 px-5 pt-16 text-center">
-        <p className="text-muted">העיר הזו כבר לא בטיול.</p>
+        <p className="text-muted">{T.Lodging.k105}</p>
         <button type="button" onClick={() => navigate('/edit')} className="h-11 rounded-tile bg-accent px-5 font-semibold text-on-accent">
-          חזרה
+          {T.Lodging.k104}
         </button>
       </div>
     )
@@ -145,11 +146,11 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
       ? undefined
       : m <= ON_STREET_M
         ? target.kind === 'line'
-          ? `על ${target.label}`
+          ? T.Lodging.k103(target.label)
           : target.kind === 'area' && m === 0
-            ? heb('ב', target.label)
-            : `ליד ${target.label}`
-        : `${walkMinutes(m)} דק׳ הליכה ${heb('מ', target.label)}`
+            ? heb(T.Lodging.k102, target.label)
+            : T.Lodging.k101(target.label)
+        : T.Lodging.k115(walkMinutes(m), heb(T.Lodging.k71, target.label))
   const selectedItem = ranked.find((r) => r.p.id === selected)
   const list = selectedItem ? [selectedItem, ...ranked.filter((r) => r !== selectedItem)] : ranked
 
@@ -195,13 +196,13 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
         />
         <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-10 flex flex-col gap-2.5">
           <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl bg-surface py-1.5 ps-1.5 pe-3.5 shadow-[var(--float-shadow)]">
-            <IconButton label="חזרה" onClick={back} variant="surface" className="!border-0">
+            <IconButton label={T.Lodging.k100} onClick={back} variant="surface" className="!border-0">
               <ArrowRight size={20} aria-hidden="true" />
             </IconButton>
             <div className="flex min-w-0 flex-col">
-              <h1 className="truncate text-[17px] font-bold">לינה ב{city}</h1>
+              <h1 className="truncate text-[17px] font-bold">{T.Lodging.k99}{city}</h1>
               <span className="text-xs text-muted">
-                {shortDate(checkIn)} – {shortDate(checkOut)} · {nights === 1 ? 'לילה 1' : `${nights} לילות`} · {brief.adults + brief.children.length} נוסעים
+                {shortDate(checkIn)} – {shortDate(checkOut)} · {nights === 1 ? T.Lodging.k61 : T.Lodging.k60(nights)} · {brief.adults + brief.children.length} {T.Lodging.k98}
               </span>
             </div>
           </div>
@@ -217,7 +218,7 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
                 </button>
                 <button
                   type="button"
-                  aria-label="ניקוי החיפוש"
+                  aria-label={T.Lodging.k97}
                   onClick={() => {
                     setTarget(null)
                     setWalkMenu(false)
@@ -227,10 +228,10 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
                   <X size={18} aria-hidden="true" />
                 </button>
               </div>
-              <div className="no-scrollbar pointer-events-auto -mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1" role="group" aria-label="סינון">
+              <div className="no-scrollbar pointer-events-auto -mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1" role="group" aria-label={T.Lodging.k96}>
                 <AreaChip on onClick={() => setWalkMenu((v) => !v)} expanded={walkMenu}>
                   <Footprints size={14} aria-hidden="true" />
-                  {walk === 0 && target.kind === 'line' ? 'על הרחוב עצמו' : WALKS.find((w) => w.id === walk)?.label}
+                  {walk === 0 && target.kind === 'line' ? T.Lodging.k91 : WALKS.find((w) => w.id === walk)?.label}
                   <ChevronDown size={13} aria-hidden="true" />
                 </AreaChip>
                 <AreaChip on={minRating} onClick={() => setMinRating((v) => !v)}>
@@ -238,13 +239,13 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
                   4+
                 </AreaChip>
                 <AreaChip on={sort === 'rating'} onClick={() => setSort((v) => (v === 'rating' ? 'near' : 'rating'))}>
-                  {sort === 'rating' ? 'הכי מדורגים' : 'הכי קרובים'}
+                  {sort === 'rating' ? T.Lodging.k95 : T.Lodging.k94}
                 </AreaChip>
               </div>
               {walkMenu && (
-                <div role="menu" aria-label="מרחק הליכה" className="pointer-events-auto flex w-60 flex-col gap-0.5 rounded-card bg-surface p-2 shadow-[0_12px_32px_rgba(21,24,29,0.2)]">
+                <div role="menu" aria-label={T.Lodging.k93} className="pointer-events-auto flex w-60 flex-col gap-0.5 rounded-card bg-surface p-2 shadow-[0_12px_32px_rgba(21,24,29,0.2)]">
                   <span className="truncate px-2 pt-1.5 pb-1 text-xs text-muted">
-                    מרחק <bdi>{heb('מ', target.label)}</bdi>
+                    {T.Lodging.k92} <bdi>{heb(T.Lodging.k71, target.label)}</bdi>
                   </span>
                   {WALKS.map((w, i) => (
                     <button
@@ -258,7 +259,7 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
                       }}
                       className={cx('flex h-10 items-center justify-between rounded-[10px] px-2.5 text-sm', walk === w.id ? 'bg-accent/12 font-semibold text-accent' : 'hover:bg-raised')}
                     >
-                      {w.id === 0 && target.kind === 'line' ? 'על הרחוב עצמו' : w.label}
+                      {w.id === 0 && target.kind === 'line' ? T.Lodging.k91 : w.label}
                       {/* Counts are known only up to the distance searched so far */}
                       {w.id <= walk && <span className="text-xs text-muted">{walkCounts[i]}</span>}
                     </button>
@@ -274,21 +275,21 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
                 className="pointer-events-auto flex h-11 items-center gap-2.5 rounded-[14px] bg-surface px-3.5 text-sm text-muted shadow-[var(--float-shadow)]"
               >
                 <Search size={17} className="text-text" aria-hidden="true" />
-                חפשו ליד רחוב, שדרה, שכונה או תחנה
+                {T.Lodging.k90}
               </button>
-          <div className="no-scrollbar pointer-events-auto -mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1" role="group" aria-label="אזור">
+          <div className="no-scrollbar pointer-events-auto -mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1" role="group" aria-label={T.Lodging.k89}>
               {planCenter && (
                 <AreaChip on={area === 'stops'} onClick={() => setArea('stops')}>
                   <MapPin size={14} aria-hidden="true" />
-                  ליד העצירות שלכם
+                  {T.Lodging.k88}
                 </AreaChip>
               )}
               <AreaChip on={area === 'center'} onClick={() => setArea('center')}>
-                מרכז {city}
+                {T.Lodging.k87} {city}
               </AreaChip>
               {mapArea && (
                 <AreaChip on={area === 'map'} onClick={() => setArea('map')}>
-                  האזור שבחרתם במפה
+                  {T.Lodging.k86}
                 </AreaChip>
               )}
               <AreaChip on={minRating} onClick={() => setMinRating((v) => !v)}>
@@ -310,12 +311,12 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
             className="absolute bottom-10 left-1/2 flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[13px] font-semibold text-accent shadow-[var(--float-shadow)]"
           >
             <RefreshCw size={14} aria-hidden="true" />
-            חיפוש באזור הזה
+            {T.Lodging.k85}
           </button>
         )}
       </div>
 
-      <section aria-label="מקומות לינה" className="relative -mt-7 flex flex-1 flex-col gap-2.5 rounded-t-sheet bg-bg px-4 pt-2 pb-6 shadow-[var(--sheet-shadow)]">
+      <section aria-label={T.Lodging.k84} className="relative -mt-7 flex flex-1 flex-col gap-2.5 rounded-t-sheet bg-bg px-4 pt-2 pb-6 shadow-[var(--sheet-shadow)]">
         <div className="flex h-5 items-center justify-center" aria-hidden="true">
           <span className="h-[5px] w-10 rounded-full bg-handle" />
         </div>
@@ -338,17 +339,17 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
 
         {places === null ? (
           <p className="py-6 text-center text-sm text-muted" role="status">
-            מחפשים מקומות לינה באזור…
+            {T.Lodging.k83}
           </p>
         ) : places.length === 0 && loadingMore ? (
           <p className="py-6 text-center text-sm text-muted" role="status">
-            מחפשים מקומות לינה באזור…
+            {T.Lodging.k83}
           </p>
         ) : places.length === 0 && target && walk < 15 ? (
           <div className="flex flex-col items-center gap-3 py-6 text-center">
-            <p className="text-sm text-muted">לא מצאנו מקומות לינה במרחק הזה מ{target.label}.</p>
+            <p className="text-sm text-muted">{T.Lodging.k82}{target.label}.</p>
             <button type="button" onClick={() => setWalk(walk === 0 ? 5 : walk === 5 ? 10 : 15)} className="h-11 rounded-tile bg-accent px-5 text-sm font-semibold text-on-accent">
-              הרחבה ל-{walk === 0 ? 5 : walk === 5 ? 10 : 15} דק׳ הליכה
+              {T.Lodging.k81}{walk === 0 ? 5 : walk === 5 ? 10 : 15} {T.Lodging.k80}
             </button>
           </div>
         ) : places.length === 0 ? (
@@ -358,16 +359,16 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex min-w-0 flex-col gap-0.5">
                 <h2 ref={listRef} className="scroll-mt-4 text-[17px] font-bold whitespace-nowrap">
-                  {ranked.length === 1 ? 'מקום אחד' : `${ranked.length} מקומות`} {target ? (target.kind === 'line' ? 'ליד הרחוב' : target.kind === 'area' ? 'באזור ובסביבה' : 'ליד המקום') : 'באזור'}
+                  {ranked.length === 1 ? T.Lodging.k79 : T.Lodging.k78(ranked.length)} {target ? (target.kind === 'line' ? T.Lodging.k77 : target.kind === 'area' ? T.Lodging.k76 : T.Lodging.k75) : T.Lodging.k74}
                 </h2>
                 {target && (
                   <span className="truncate text-xs text-muted">
-                    {walk === 0 ? 'ממש עליו' : `עד ${walk} דק׳ הליכה`} <bdi>{heb('מ', target.label)}</bdi>
-                    {minRating ? ' · דירוג 4+' : ''}
+                    {walk === 0 ? T.Lodging.k73 : T.Lodging.k72(walk)} <bdi>{heb(T.Lodging.k71, target.label)}</bdi>
+                    {minRating ? T.Lodging.k70 : ''}
                   </span>
                 )}
               </span>
-              <div role="group" aria-label="סוג לינה" className="flex gap-1 rounded-xl bg-raised p-[3px]">
+              <div role="group" aria-label={T.Lodging.k69} className="flex gap-1 rounded-xl bg-raised p-[3px]">
                 {FILTERS.map((f) => (
                   <button
                     key={f.id}
@@ -384,7 +385,7 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
 
             {ranked.length === 0 ? (
               <p className="py-4 text-center text-sm text-muted">
-                {target || minRating ? 'אין מקומות שמתאימים לסינון. נסו מרחק הליכה גדול יותר או בלי סינון הדירוג.' : 'אין מקומות מהסוג הזה באזור. נסו סוג אחר או אזור אחר.'}
+                {target || minRating ? T.Lodging.k68 : T.Lodging.k67}
               </p>
             ) : (
               <ul className="flex flex-col gap-3">
@@ -394,13 +395,13 @@ export default function Lodging({ legIndex }: { legIndex: number }) {
               </ul>
             )}
             <p className="text-xs leading-relaxed text-muted" role="status">
-              {loadingMore ? 'טוענים עוד מקומות באזור…' : `המקומות מ-${places.some((p) => p.google) ? 'Google ו-' : ''}OpenStreetMap. מחירים וזמינות – באתרי ההזמנות.`}
+              {loadingMore ? T.Lodging.k66 : T.Lodging.k117(places.some((p) => p.google) ? T.Lodging.k65 : '')}
             </p>
           </>
         )}
 
         <div className="mt-auto flex items-center gap-2 border-t border-border pt-3">
-          <span className="shrink-0 text-xs text-muted">מחירים וזמינות:</span>
+          <span className="shrink-0 text-xs text-muted">{T.Lodging.k64}</span>
           {sites.slice(0, 2).map((s) => (
             <a
               key={s.id}
@@ -468,16 +469,16 @@ function ChosenStay({
   const btn = 'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface text-[13px] font-semibold'
 
   return (
-    <section aria-label="הלינה שבחרתם" className="flex flex-col gap-2.5 rounded-[20px] border border-accent/40 bg-accent/8 p-3">
+    <section aria-label={T.Lodging.k63} className="flex flex-col gap-2.5 rounded-[20px] border border-accent/40 bg-accent/8 p-3">
       <div className="flex items-start gap-2.5">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-accent text-on-accent">
           <Check size={18} aria-hidden="true" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-xs text-muted">הלינה שבחרתם</span>
+          <span className="text-xs text-muted">{T.Lodging.k62}</span>
           <span className="truncate text-base font-semibold">{stay.name}</span>
           <span className="text-xs text-muted">
-            {shortDate(stay.checkIn)} – {shortDate(stay.checkOut)} · {nights === 1 ? 'לילה 1' : `${nights} לילות`}
+            {shortDate(stay.checkIn)} – {shortDate(stay.checkOut)} · {nights === 1 ? T.Lodging.k61 : T.Lodging.k60(nights)}
           </span>
           {stay.note && !editing && <span className="mt-0.5 text-[13px]">{stay.note}</span>}
         </span>
@@ -493,50 +494,50 @@ function ChosenStay({
         >
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1 text-xs text-muted">
-              צ׳ק-אין
+              {T.Lodging.k59}
               <input type="date" value={from} min={legFrom} max={legTo} onChange={(e) => setFrom(e.target.value)} className="h-11 rounded-xl border border-border-strong bg-surface px-2.5 text-sm text-text outline-none focus:border-accent" />
             </label>
             <label className="flex flex-col gap-1 text-xs text-muted">
-              צ׳ק-אאוט
+              {T.Lodging.k58}
               <input type="date" value={to} min={legFrom} max={legTo} onChange={(e) => setTo(e.target.value)} className="h-11 rounded-xl border border-border-strong bg-surface px-2.5 text-sm text-text outline-none focus:border-accent" />
             </label>
           </div>
           {!datesOk && (
             <p role="alert" className="text-xs text-accent-2">
-              התאריכים צריכים להיות בין {shortDate(legFrom)} ל-{shortDate(legTo)}, והצ׳ק-אאוט אחרי הצ׳ק-אין.
+              {T.Lodging.k57} {shortDate(legFrom)} {T.Lodging.k56}{shortDate(legTo)}{T.Lodging.k55}
             </p>
           )}
           <label className="flex flex-col gap-1 text-xs text-muted">
-            מספר הזמנה או הערות
+            {T.Lodging.k54}
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="למשל: הזמנה 48211, צ׳ק-אין מ-15:00"
+              placeholder={T.Lodging.k53}
               className="h-11 rounded-xl border border-border-strong bg-surface px-3 text-sm text-text outline-none focus:border-accent"
             />
           </label>
           <div className="flex gap-2">
             <button type="submit" disabled={!datesOk} className="h-11 flex-1 rounded-xl bg-accent text-sm font-semibold text-on-accent disabled:opacity-40">
-              שמירה
+              {T.Lodging.k2}
             </button>
             <button type="button" onClick={() => setEditing(false)} className="h-11 rounded-xl border border-border-strong px-4 text-sm font-medium">
-              ביטול
+              {T.Lodging.k49}
             </button>
           </div>
         </form>
       ) : confirmRemove ? (
-        <div role="alertdialog" aria-label="הסרת הלינה" className="flex flex-col gap-2 rounded-card bg-surface p-3">
-          <span className="text-sm">להסיר את {stay.name} מהטיול?</span>
+        <div role="alertdialog" aria-label={T.Lodging.k52} className="flex flex-col gap-2 rounded-card bg-surface p-3">
+          <span className="text-sm">{T.Lodging.k51} {stay.name} {T.Lodging.k50}</span>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => dispatch({ type: 'removeExtra', list: 'lodgings', id: stay.id })}
               className="h-10 flex-1 rounded-xl bg-[#B42318] text-sm font-semibold text-white"
             >
-              הסרה
+              {T.Lodging.k46}
             </button>
             <button type="button" onClick={() => setConfirmRemove(false)} className="h-10 flex-1 rounded-xl border border-border-strong text-sm font-medium">
-              ביטול
+              {T.Lodging.k49}
             </button>
           </div>
         </div>
@@ -544,15 +545,15 @@ function ChosenStay({
         <div className="flex gap-2">
           <button type="button" onClick={startEdit} className={btn}>
             <Pencil size={14} aria-hidden="true" />
-            עריכה
+            {T.Lodging.k48}
           </button>
           <button type="button" onClick={onChange} className={btn}>
             <RefreshCw size={14} aria-hidden="true" />
-            החלפה
+            {T.Lodging.k47}
           </button>
           <button type="button" onClick={() => setConfirmRemove(true)} className={cx(btn, 'text-[#B42318]')}>
             <Trash2 size={14} aria-hidden="true" />
-            הסרה
+            {T.Lodging.k46}
           </button>
         </div>
       )}
@@ -594,7 +595,7 @@ function PlaceImage({ place: p, photo, onFail, className }: { place: LodgingPlac
       )}
     >
       <Icon size={34} strokeWidth={1.75} aria-hidden="true" />
-      <span className="text-xs font-medium text-muted">אין תמונה כאן · תמונות בגוגל</span>
+      <span className="text-xs font-medium text-muted">{T.Lodging.k45}</span>
     </div>
   )
 }
@@ -602,17 +603,17 @@ function PlaceImage({ place: p, photo, onFail, className }: { place: LodgingPlac
 /** Google rating, e.g. "4.8 ★ (655 ביקורות)" */
 function Rating({ value, count, short }: { value: number; count?: number; short?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1 font-semibold" aria-label={`דירוג ${value.toFixed(1)} מתוך 5${count ? `, ${count} ביקורות` : ''}`}>
+    <span className="inline-flex items-center gap-1 font-semibold" aria-label={T.Lodging.k116(value.toFixed(1), count ? T.Lodging.k44(count) : '')}>
       <span>{value.toFixed(1)}</span>
       <Star size={13} className="fill-[#F2B01E] text-[#F2B01E]" aria-hidden="true" />
-      {count ? <span className="font-normal text-muted">({count.toLocaleString('en-US')}{short ? '' : ' ביקורות'})</span> : null}
+      {count ? <span className="font-normal text-muted">({count.toLocaleString('en-US')}{short ? '' : T.Lodging.k43})</span> : null}
     </span>
   )
 }
 
 function Stars({ n, className }: { n: number; className?: string }) {
   return (
-    <span className={cx('text-[#B7791F]', className)} aria-label={`${n} כוכבים`}>
+    <span className={cx('text-[#B7791F]', className)} aria-label={T.Lodging.k42(n)}>
       {'★'.repeat(n)}
       <span className="text-border-strong" aria-hidden="true">
         {'★'.repeat(5 - n)}
@@ -645,7 +646,7 @@ function LodgingCard({
     if (highlighted) ref.current?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [highlighted])
   const stars = info?.stars ?? p.stars
-  const nearText = near.count ? `${near.minutes} דק׳ הליכה ${near.count === 1 ? 'מעצירה אחת' : `מ-${near.count} עצירות`}` : near.minutes ? `${near.minutes} דק׳ מהעצירה הקרובה` : ''
+  const nearText = near.count ? T.Lodging.k115(near.minutes, near.count === 1 ? T.Lodging.k36 : T.Lodging.k35(near.count)) : near.minutes ? T.Lodging.k41(near.minutes) : ''
   return (
     <li ref={ref}>
       <button
@@ -658,11 +659,11 @@ function LodgingCard({
       >
         <span className="relative block">
           <PlaceImage place={p} photo={info?.photo && !photoFailed ? info.photo : undefined} onFail={() => setPhotoFailed(true)} className="h-36 w-full" />
-          <span className="absolute top-2.5 left-2.5 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold shadow-sm">{LODGING_LABEL[p.kind]}</span>
+          <span className="absolute top-2.5 end-2.5 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold shadow-sm">{LODGING_LABEL[p.kind]}</span>
           {saved && (
-            <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent shadow-sm">
+            <span className="absolute top-2.5 start-2.5 flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent shadow-sm">
               <Check size={13} aria-hidden="true" />
-              הלינה שלכם
+              {T.Lodging.k40}
             </span>
           )}
         </span>
@@ -737,12 +738,12 @@ function LodgingSheet({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="סגירה"
-            className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full bg-surface shadow-[var(--float-shadow)]"
+            aria-label={T.Lodging.k39}
+            className="absolute top-3 start-3 flex size-11 items-center justify-center rounded-full bg-surface shadow-[var(--float-shadow)]"
           >
             <X size={20} aria-hidden="true" />
           </button>
-          <span className="absolute top-3 left-3 rounded-full bg-surface/95 px-3 py-1.5 text-xs font-semibold shadow-sm">{LODGING_LABEL[p.kind]}</span>
+          <span className="absolute top-3 end-3 rounded-full bg-surface/95 px-3 py-1.5 text-xs font-semibold shadow-sm">{LODGING_LABEL[p.kind]}</span>
         </div>
 
         <div className="flex flex-col gap-4 p-5">
@@ -751,43 +752,43 @@ function LodgingSheet({
             {info?.rating ? (
               <span className="text-[15px]">
                 <Rating value={info.rating} count={info.ratingCount} />
-                <span className="ms-1.5 text-xs font-normal text-muted">בגוגל</span>
+                <span className="ms-1.5 text-xs font-normal text-muted">{T.Lodging.k38}</span>
               </span>
             ) : null}
             <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-              {stars ? <Stars n={stars} /> : <span>דירוג כוכבים לא ידוע</span>}
+              {stars ? <Stars n={stars} /> : <span>{T.Lodging.k37}</span>}
               <span aria-hidden="true">·</span>
               <span>{city}</span>
             </span>
             {near.minutes > 0 && (
               <span className={cx('text-[13px]', near.count ? 'font-semibold text-accent' : 'text-muted')}>
-                {near.count ? `${near.minutes} דק׳ הליכה ${near.count === 1 ? 'מעצירה אחת' : `מ-${near.count} עצירות`} שלכם` : `${near.minutes} דק׳ הליכה מהעצירה הקרובה`}
+                {near.count ? T.Lodging.k114(near.minutes, near.count === 1 ? T.Lodging.k36 : T.Lodging.k35(near.count)) : T.Lodging.k34(near.minutes)}
               </span>
             )}
           </header>
 
           <dl className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface px-3.5 text-sm">
             <div className="flex gap-3 py-2.5">
-              <dt className="w-14 shrink-0 text-muted">כתובת</dt>
-              <dd className="min-w-0">{info ? info.address ? <bdi>{info.address}</bdi> : <span className="text-muted">לא ידועה</span> : <span className="text-muted">טוען…</span>}</dd>
+              <dt className="w-14 shrink-0 text-muted">{T.Lodging.k33}</dt>
+              <dd className="min-w-0">{info ? info.address ? <bdi>{info.address}</bdi> : <span className="text-muted">{T.Lodging.k32}</span> : <span className="text-muted">{T.Lodging.k31}</span>}</dd>
             </div>
             <div className="flex gap-3 py-2.5">
-              <dt className="w-14 shrink-0 text-muted">טלפון</dt>
+              <dt className="w-14 shrink-0 text-muted">{T.Lodging.k30}</dt>
               <dd>
                 {info?.phone ? (
                   <a href={`tel:${info.phone.replace(/\s/g, '')}`} className="font-medium text-accent" dir="ltr">
                     {info.phone}
                   </a>
                 ) : (
-                  <span className="text-muted">{info ? 'לא ידוע' : 'טוען…'}</span>
+                  <span className="text-muted">{info ? T.Lodging.k29 : T.Lodging.k28}</span>
                 )}
               </dd>
             </div>
             {(info?.rooms || info?.wifi || info?.wheelchair) && (
               <div className="flex flex-wrap gap-1.5 py-2.5">
-                {info.rooms && <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs">{info.rooms} חדרים</span>}
+                {info.rooms && <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs">{info.rooms} {T.Lodging.k27}</span>}
                 {info.wifi && <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs">Wi-Fi</span>}
-                {info.wheelchair && <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs">נגיש</span>}
+                {info.wheelchair && <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs">{T.Lodging.k26}</span>}
               </div>
             )}
           </dl>
@@ -797,36 +798,36 @@ function LodgingSheet({
               <Star size={20} aria-hidden="true" />
             </span>
             <span className="flex flex-1 flex-col gap-0.5">
-              <span className="text-[15px] font-semibold">{info?.ratingCount ? `כל ${info.ratingCount.toLocaleString('en-US')} הביקורות והתמונות` : 'ביקורות ותמונות'}</span>
-              <span className="text-xs text-muted">כל הביקורות, התמונות ושעות הקבלה – בגוגל מפות</span>
+              <span className="text-[15px] font-semibold">{info?.ratingCount ? T.Lodging.k25(info.ratingCount.toLocaleString('en-US')) : T.Lodging.k24}</span>
+              <span className="text-xs text-muted">{T.Lodging.k23}</span>
             </span>
             <ExternalLink size={16} className="text-muted" aria-hidden="true" />
           </a>
 
           <div className="grid grid-cols-2 gap-2">
             <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className={linkBtn}>
-              {apartment ? 'ב-Airbnb' : 'מחיר ב-Booking'}
+              {apartment ? T.Lodging.k22 : T.Lodging.k21}
               <ExternalLink size={14} aria-hidden="true" />
             </a>
             {info?.website ? (
               <a href={info.website} target="_blank" rel="noopener noreferrer" className={linkBtn}>
                 <Globe size={15} aria-hidden="true" />
-                האתר של המקום
+                {T.Lodging.k20}
               </a>
             ) : (
               <a href={googlePlaceUrl(p, city)} target="_blank" rel="noopener noreferrer" className={linkBtn}>
                 <MapPin size={15} aria-hidden="true" />
-                במפה
+                {T.Lodging.k19}
               </a>
             )}
           </div>
 
           <button type="button" onClick={onSave} disabled={saved} className="h-[52px] rounded-2xl bg-accent text-base font-semibold text-on-accent disabled:opacity-60">
-            {saved ? 'זו הלינה שלכם' : 'שמירה כלינה'}
+            {saved ? T.Lodging.k18 : T.Lodging.k17}
           </button>
           {info?.photo && !photoFailed && info.photoAuthor && (
             <span className="text-center text-[11px] text-muted">
-              תמונה:{' '}
+              {T.Lodging.k16}{' '}
               {info.photoAuthorUrl ? (
                 <a href={info.photoAuthorUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
                   {info.photoAuthor}
@@ -839,7 +840,7 @@ function LodgingSheet({
           )}
           {info?.photo && !photoFailed && info.photoPage && (
             <a href={info.photoPage} target="_blank" rel="noopener noreferrer" className="text-center text-[11px] text-muted hover:underline">
-              תמונה: Wikimedia Commons
+              {T.Lodging.k15}
             </a>
           )}
         </div>
@@ -875,15 +876,15 @@ function useLodgingDetails(p: LodgingPlace, ref: React.RefObject<HTMLElement | n
 /** No places found (or the map service is unreachable): the booking sites, and adding a place by name */
 function Fallback({ city, sites, failed, onManual }: { city: string; sites: { id: string; label: string; url: string }[]; failed: boolean; onManual: (name: string) => void }) {
   const [name, setName] = useState('')
-  const desc: Record<string, string> = { booking: 'מחירים וזמינות בזמן אמת', airbnb: 'דירות ובתים שלמים', google: 'ביקורות ותמונות לכל מקום' }
-  const title: Record<string, string> = { booking: 'מלונות ב-Booking', airbnb: 'דירות ב-Airbnb', google: 'לינה בגוגל' }
+  const desc: Record<string, string> = { booking: T.Lodging.k14, airbnb: T.Lodging.k13, google: T.Lodging.k12 }
+  const title: Record<string, string> = { booking: T.Lodging.k11, airbnb: T.Lodging.k10, google: T.Lodging.k9 }
   return (
     <div className="flex flex-col gap-3.5">
       <div className="flex items-start gap-3 rounded-2xl border-[1.5px] border-dashed border-accent-2/70 bg-accent-2/6 px-3.5 py-3">
         <MapPin size={22} className="mt-px shrink-0 text-accent-2" aria-hidden="true" />
         <div className="flex flex-col gap-1">
-          <h2 className="text-[15px] font-semibold text-accent-2">{failed ? 'לא הצלחנו לטעון מקומות לינה כרגע' : 'אין לנו מספיק מידע על לינה באזור הזה'}</h2>
-          <p className="text-[13px] leading-[1.45] text-muted">חפשו באתרים האלה – הם ייפתחו עם {city}, התאריכים ומספר הנוסעים כבר מוזנים.</p>
+          <h2 className="text-[15px] font-semibold text-accent-2">{failed ? T.Lodging.k8 : T.Lodging.k7}</h2>
+          <p className="text-[13px] leading-[1.45] text-muted">{T.Lodging.k6} {city}{T.Lodging.k5}</p>
         </div>
       </div>
       <div className="flex flex-col gap-2">
@@ -909,18 +910,18 @@ function Fallback({ city, sites, failed, onManual }: { city: string; sites: { id
         }}
       >
         <label htmlFor="manual-lodging" className="text-[13px] font-medium text-muted">
-          כבר הזמנתם? הוסיפו את המקום
+          {T.Lodging.k4}
         </label>
         <div className="flex gap-2">
           <input
             id="manual-lodging"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="שם המלון או הדירה"
+            placeholder={T.Lodging.k3}
             className="h-12 min-w-0 flex-1 rounded-[14px] border-[1.5px] border-dashed border-border-strong bg-transparent px-3 text-[15px] outline-none focus:border-accent"
           />
           <button type="submit" disabled={!name.trim()} className="h-12 rounded-[14px] bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-40">
-            שמירה
+            {T.Lodging.k2}
           </button>
         </div>
       </form>
@@ -1106,5 +1107,5 @@ function LodgingMap({
     }
   }, [places, stops, selected, savedName, onSelect, theme, target])
 
-  return <div ref={ref} className="h-full w-full bg-map-bg" aria-label="מפת מקומות הלינה" role="region" />
+  return <div ref={ref} className="h-full w-full bg-map-bg" aria-label={T.Lodging.k1} role="region" />
 }

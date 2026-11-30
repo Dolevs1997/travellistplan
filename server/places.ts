@@ -1,3 +1,11 @@
+
+
+/** The language Google answers in, from the request (?lang=en); cached answers are kept per language */
+let LANG: 'he' | 'en' = 'he'
+export function setLang(lang: string | null) {
+  LANG = lang === 'en' ? 'en' : 'he'
+}
+const k = (key: string) => `${LANG}:${key}`
 /**
  * Google Places lookup for one place, run on the server so the API key never reaches the browser.
  * Used by the Vite dev server (vite.config.ts) and the Netlify function (netlify/functions/place.mts).
@@ -56,11 +64,11 @@ export function lookupPlace(
   lng: number,
 ): Promise<PlaceResult> {
   const id = `${name.toLowerCase()}|${lat.toFixed(4)}|${lng.toFixed(4)}`;
-  let hit = cache.get(id);
+  let hit = cache.get(k(id));
   if (!hit) {
     hit = fetchPlace(key, name, lat, lng);
-    hit.catch(() => cache.delete(id)); // don't keep failures
-    cache.set(id, hit);
+    hit.catch(() => cache.delete(k(id))); // don't keep failures
+    cache.set(k(id), hit);
   }
   return hit;
 }
@@ -83,7 +91,7 @@ async function fetchPlace(
       body: JSON.stringify({
         textQuery: name,
         pageSize: 1,
-        languageCode: "he",
+        languageCode: LANG,
         // Only results inside a ~400 m box around the place (a same-named hotel elsewhere isn't this one)
         locationRestriction: {
           rectangle: {
@@ -243,11 +251,11 @@ export function lodgingNearby(
   radiusM: number,
 ): Promise<NearbyLodging[]> {
   const id = `${lat.toFixed(3)}|${lng.toFixed(3)}|${Math.round(radiusM / 100)}`;
-  let hit = nearbyCache.get(id);
+  let hit = nearbyCache.get(k(id));
   if (!hit) {
     hit = fetchNearby(key, lat, lng, radiusM);
-    hit.catch(() => nearbyCache.delete(id));
-    nearbyCache.set(id, hit);
+    hit.catch(() => nearbyCache.delete(k(id)));
+    nearbyCache.set(k(id), hit);
   }
   return hit;
 }
@@ -272,7 +280,7 @@ async function fetchNearby(
         excludedTypes: ["campground", "rv_park", "mobile_home_park"],
         maxResultCount: 20,
         rankPreference: "POPULARITY",
-        languageCode: "he",
+        languageCode: LANG,
         locationRestriction: {
           circle: {
             center: { latitude: lat, longitude: lng },
@@ -357,7 +365,7 @@ export function photoUrl(
   width: number,
 ): Promise<string | null> {
   const id = `${name}|${width}`;
-  let hit = photoCache.get(id);
+  let hit = photoCache.get(k(id));
   if (!hit) {
     hit = fetch(
       `https://places.googleapis.com/v1/${name}/media?maxWidthPx=${width}&skipHttpRedirect=true`,
@@ -367,8 +375,8 @@ export function photoUrl(
         ? (((await r.json()) as { photoUri?: string }).photoUri ?? null)
         : null,
     );
-    hit.catch(() => photoCache.delete(id));
-    photoCache.set(id, hit);
+    hit.catch(() => photoCache.delete(k(id)));
+    photoCache.set(k(id), hit);
   }
   return hit;
 }
@@ -393,7 +401,7 @@ export async function suggestPlaces(key: string, input: string, lat: number, lng
     body: JSON.stringify({
       input,
       sessionToken: session,
-      languageCode: 'he',
+      languageCode: LANG,
       origin: { latitude: lat, longitude: lng },
       // Only places around the city (a same-named street in another country is no use here)
       locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: 25000 } },
@@ -441,7 +449,7 @@ const spotCache = new Map<string, Promise<PlaceSpot>>()
 
 /** Where a picked suggestion is. Asked without a language, so the name is the local one OpenStreetMap uses */
 export function placeSpot(key: string, id: string, session: string): Promise<PlaceSpot> {
-  let hit = spotCache.get(id)
+  let hit = spotCache.get(k(id))
   if (!hit) {
     hit = (async () => {
       const qs = session ? `?sessionToken=${encodeURIComponent(session)}` : ''
@@ -468,8 +476,8 @@ export function placeSpot(key: string, id: string, session: string): Promise<Pla
           : undefined,
       }
     })()
-    hit.catch(() => spotCache.delete(id))
-    spotCache.set(id, hit)
+    hit.catch(() => spotCache.delete(k(id)))
+    spotCache.set(k(id), hit)
   }
   return hit
 }
@@ -569,11 +577,11 @@ const exploreCache = new Map<string, Promise<ExplorePlace[]>>()
 /** Places in a circle for one category (most popular first), or matching a typed query near the point */
 export function explorePlaces(key: string, q: { cat?: string; text?: string; lat: number; lng: number; radius: number }): Promise<ExplorePlace[]> {
   const id = `${q.cat ?? ''}|${q.text ?? ''}|${q.lat.toFixed(3)}|${q.lng.toFixed(3)}|${Math.round(q.radius / 100)}`
-  let hit = exploreCache.get(id)
+  let hit = exploreCache.get(k(id))
   if (!hit) {
     hit = fetchExplore(key, q)
-    hit.catch(() => exploreCache.delete(id))
-    exploreCache.set(id, hit)
+    hit.catch(() => exploreCache.delete(k(id)))
+    exploreCache.set(k(id), hit)
   }
   return hit
 }
@@ -590,13 +598,13 @@ async function fetchExplore(key: string, q: { cat?: string; text?: string; lat: 
         excludedTypes: ['gas_station', 'supermarket', 'grocery_store', 'convenience_store', 'lodging'],
         maxResultCount: 20,
         rankPreference: 'POPULARITY',
-        languageCode: 'he',
+        languageCode: LANG,
         locationRestriction: { circle },
       }
     : {
         textQuery: conf.text,
         pageSize: 20,
-        languageCode: 'he',
+        languageCode: LANG,
         // Text Search takes a box, not a circle
         locationRestriction: { rectangle: { low: { latitude: q.lat - dLat, longitude: q.lng - dLng }, high: { latitude: q.lat + dLat, longitude: q.lng + dLng } } },
       }
@@ -768,11 +776,11 @@ const eatCache = new Map<string, Promise<EatPlace[]>>()
 
 export function eatNear(key: string, q: { kind: string; lat: number; lng: number; radius: number }): Promise<EatPlace[]> {
   const id = `${q.kind}|${q.lat.toFixed(3)}|${q.lng.toFixed(3)}|${Math.round(q.radius / 100)}`
-  let hit = eatCache.get(id)
+  let hit = eatCache.get(k(id))
   if (!hit) {
     hit = fetchEat(key, q)
-    hit.catch(() => eatCache.delete(id))
-    eatCache.set(id, hit)
+    hit.catch(() => eatCache.delete(k(id)))
+    eatCache.set(k(id), hit)
   }
   return hit
 }
@@ -787,13 +795,13 @@ async function fetchEat(key: string, q: { kind: string; lat: number; lng: number
         excludedTypes: ['fast_food_restaurant', 'lodging', 'supermarket', 'grocery_store', 'convenience_store'],
         maxResultCount: 20,
         rankPreference: 'POPULARITY',
-        languageCode: 'he',
+        languageCode: LANG,
         locationRestriction: { circle: { center: { latitude: q.lat, longitude: q.lng }, radius: q.radius } },
       }
     : {
         textQuery: conf.text,
         pageSize: 20,
-        languageCode: 'he',
+        languageCode: LANG,
         locationRestriction: { rectangle: { low: { latitude: q.lat - dLat, longitude: q.lng - dLng }, high: { latitude: q.lat + dLat, longitude: q.lng + dLng } } },
       }
   const res = await fetch(`https://places.googleapis.com/v1/places:${conf.types ? 'searchNearby' : 'searchText'}`, {
@@ -857,10 +865,10 @@ interface GoogleReview {
 const detailCache = new Map<string, Promise<RestaurantDetails>>()
 
 export function restaurantDetails(key: string, id: string): Promise<RestaurantDetails> {
-  let hit = detailCache.get(id)
+  let hit = detailCache.get(k(id))
   if (!hit) {
     hit = (async () => {
-      const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=he`, {
+      const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=${LANG}`, {
         headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': DETAIL_FIELDS },
       })
       if (!res.ok) throw new Error(`restaurant details ${res.status}`)
@@ -907,8 +915,8 @@ export function restaurantDetails(key: string, id: string): Promise<RestaurantDe
         }),
       }
     })()
-    hit.catch(() => detailCache.delete(id))
-    detailCache.set(id, hit)
+    hit.catch(() => detailCache.delete(k(id)))
+    detailCache.set(k(id), hit)
   }
   return hit
 }
@@ -925,7 +933,7 @@ const idCache = new Map<string, Promise<string | null>>()
 /** The Google place with this name within ~400 m (a same-named place elsewhere isn't this one) */
 export function findPlaceId(key: string, name: string, lat: number, lng: number): Promise<string | null> {
   const id = `${name.toLowerCase()}|${lat.toFixed(4)}|${lng.toFixed(4)}`
-  let hit = idCache.get(id)
+  let hit = idCache.get(k(id))
   if (!hit) {
     hit = (async () => {
       const d = 0.0036
@@ -946,8 +954,8 @@ export function findPlaceId(key: string, name: string, lat: number, lng: number)
       if (!res.ok) throw new Error(`find place ${res.status}`)
       return ((await res.json()) as { places?: { id: string }[] }).places?.[0]?.id ?? null
     })()
-    hit.catch(() => idCache.delete(id))
-    idCache.set(id, hit)
+    hit.catch(() => idCache.delete(k(id)))
+    idCache.set(k(id), hit)
   }
   return hit
 }

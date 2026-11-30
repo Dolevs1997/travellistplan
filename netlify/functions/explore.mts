@@ -1,7 +1,8 @@
-import { explorePlaces, parseExplore } from '../../server/places'
+import { explorePlaces, parseExplore, setLang } from '../../server/places'
 
 /** GET /api/explore?cat=|q=&lat=&lng=&radius= – places to visit near a point (the key stays on the server) */
 export default async (req: Request) => {
+  setLang(new URL(req.url).searchParams.get('lang'))
   const key = process.env.GOOGLE_PLACES_KEY
   if (!key) return Response.json({ disabled: true }, { status: 503 })
   const q = parseExplore(new URL(req.url).searchParams)

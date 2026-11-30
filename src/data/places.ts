@@ -1,4 +1,5 @@
 import type { PlaceInfo, StopKind } from './types'
+import { LOCALE, T } from '../i18n'
 
 /*
  * Free place data, no keys:
@@ -40,28 +41,28 @@ const CLASSES: Record<StopKind, string[]> = {
 }
 
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
-  { id: 'all', label: 'הכל' },
-  { id: 'heritage', label: 'תרבות ומורשת' },
-  { id: 'museum', label: 'מוזיאונים' },
-  { id: 'food', label: 'מסעדות' },
-  { id: 'beach', label: 'חופים' },
-  { id: 'market', label: 'שווקים' },
-  { id: 'nature', label: 'טבע' },
-  { id: 'view', label: 'תצפיות' },
-  { id: 'shopping', label: 'קניונים' },
-  { id: 'street', label: 'רחובות ושדרות' },
+  { id: 'all', label: T.places.k96 },
+  { id: 'heritage', label: T.places.k88 },
+  { id: 'museum', label: T.places.k95 },
+  { id: 'food', label: T.places.k94 },
+  { id: 'beach', label: T.places.k93 },
+  { id: 'market', label: T.places.k92 },
+  { id: 'nature', label: T.places.k84 },
+  { id: 'view', label: T.places.k91 },
+  { id: 'shopping', label: T.places.k90 },
+  { id: 'street', label: T.places.k89 },
 ]
 
 export const KIND_LABEL: Record<StopKind, string> = {
-  heritage: 'תרבות ומורשת',
-  museum: 'מוזיאון',
-  food: 'אוכל',
-  market: 'שוק',
-  nature: 'טבע',
-  beach: 'חוף',
-  view: 'תצפית',
-  shopping: 'קניון',
-  street: 'רחוב ושדרה',
+  heritage: T.places.k88,
+  museum: T.places.k87,
+  food: T.places.k86,
+  market: T.places.k85,
+  nature: T.places.k84,
+  beach: T.places.k83,
+  view: T.places.k82,
+  shopping: T.places.k81,
+  street: T.places.k80,
 }
 
 /** Class -> every category it belongs to, in CLASSES order */
@@ -241,11 +242,11 @@ async function overpass(query: string, timeoutMs = 25_000): Promise<OsmElement[]
 }
 
 const CUISINE_HE: Record<string, string> = {
-  italian: 'איטלקי', pizza: 'פיצה', regional: 'מקומי', portuguese: 'פורטוגלי', spanish: 'ספרדי', french: 'צרפתי',
-  greek: 'יווני', seafood: 'פירות ים', fish: 'דגים', japanese: 'יפני', sushi: 'סושי', chinese: 'סיני', indian: 'הודי',
-  thai: 'תאילנדי', mexican: 'מקסיקני', burger: 'המבורגר', steak_house: 'סטייקיה', vegetarian: 'צמחוני', vegan: 'טבעוני',
-  coffee_shop: 'קפה', ice_cream: 'גלידה', tapas: 'טאפאס', mediterranean: 'ים תיכוני', turkish: 'טורקי', kebab: 'קבב',
-  middle_eastern: 'מזרח תיכוני', american: 'אמריקאי', asian: 'אסייתי', vietnamese: 'וייטנאמי', korean: 'קוריאני',
+  italian: T.places.k79, pizza: T.places.k78, regional: T.places.k77, portuguese: T.places.k76, spanish: T.places.k75, french: T.places.k74,
+  greek: T.places.k73, seafood: T.places.k72, fish: T.places.k71, japanese: T.places.k70, sushi: T.places.k69, chinese: T.places.k68, indian: T.places.k67,
+  thai: T.places.k66, mexican: T.places.k65, burger: T.places.k64, steak_house: T.places.k63, vegetarian: T.places.k62, vegan: T.places.k61,
+  coffee_shop: T.places.k60, ice_cream: T.places.k59, tapas: T.places.k58, mediterranean: T.places.k57, turkish: T.places.k56, kebab: T.places.k55,
+  middle_eastern: T.places.k54, american: T.places.k53, asian: T.places.k52, vietnamese: T.places.k51, korean: T.places.k50,
 }
 
 const cuisineHe = (raw?: string) =>
@@ -262,7 +263,7 @@ function osmToPlace(e: OsmElement, kind: StopKind): PlaceInfo | null {
   const name = t['name:he'] ?? t.name
   if (!name || lat === undefined || lng === undefined) return null
   const street = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ')
-  const what = t.amenity === 'cafe' ? 'בית קפה' : t.amenity === 'bar' || t.amenity === 'pub' ? 'בר' : 'מסעדה'
+  const what = t.amenity === 'cafe' ? T.places.k49 : t.amenity === 'bar' || t.amenity === 'pub' ? T.places.k48 : T.places.k47
   const cuisine = cuisineHe(t.cuisine)
   return {
     source: 'osm',
@@ -340,11 +341,11 @@ export function placeHours(info: PlaceInfo): Promise<PlaceHours> {
   return p
 }
 
-const DAY_HE: Record<string, string> = { Mo: 'ב׳', Tu: 'ג׳', We: 'ד׳', Th: 'ה׳', Fr: 'ו׳', Sa: 'ש׳', Su: 'א׳', PH: 'חגים' }
+const DAY_HE: Record<string, string> = { Mo: T.places.k46, Tu: T.places.k45, We: T.places.k44, Th: T.places.k43, Fr: T.places.k42, Sa: T.places.k41, Su: T.places.k40, PH: T.places.k39 }
 
 /** "Mo-Fr 09:00-18:00; Sa 10:00-14:00" → lines in Hebrew day names */
 export function formatHours(raw: string): string[] {
-  if (raw.trim() === '24/7') return ['פתוח 24 שעות, כל השבוע']
+  if (raw.trim() === '24/7') return [T.places.k38]
   return raw
     .split(';')
     .map((rule) =>
@@ -485,7 +486,7 @@ async function wikiText(article: { lang: 'he' | 'en'; title: string }) {
   return Object.values(data.query?.pages ?? {})[0]?.extract ?? ''
 }
 
-const fmtInt = (n: number) => n.toLocaleString('he-IL')
+const fmtInt = (n: number) => n.toLocaleString(LOCALE)
 
 async function fetchDetails(info: PlaceInfo): Promise<PlaceDetails> {
   const facts: string[] = []
@@ -509,12 +510,12 @@ async function fetchDetails(info: PlaceInfo): Promise<PlaceDetails> {
     if (r) {
       if (r.inception) {
         const year = Number(r.inception.value.slice(0, r.inception.value.indexOf('-', 1)))
-        if (Number.isFinite(year)) facts.push(year < 0 ? `נבנה או נוסד בשנת ${-year} לפנה״ס` : `נבנה או נוסד בשנת ${year}`)
+        if (Number.isFinite(year)) facts.push(year < 0 ? T.places.k37(-year) : T.places.k36(year))
       }
-      if (r.visitors) facts.push(`כ-${fmtInt(Math.round(Number(r.visitors.value)))} מבקרים בשנה`)
+      if (r.visitors) facts.push(T.places.k35(fmtInt(Math.round(Number(r.visitors.value)))))
       if (r.unesco) {
-        facts.push('אתר מורשת עולמית של אונסק״ו')
-        tips.push('אתר מוכר ומבוקש – כדאי לבדוק מראש אם צריך להזמין כרטיסים')
+        facts.push(T.places.k34)
+        tips.push(T.places.k33)
       }
       if (r.website) website = r.website.value
       if (r.commonsCat) commonsCat = r.commonsCat.value
@@ -533,8 +534,8 @@ async function fetchDetails(info: PlaceInfo): Promise<PlaceDetails> {
       facts.push(...all.slice(2, 6))
     }
   }
-  if (website) tips.push('שעות פתיחה ומחירים עדכניים – באתר הרשמי')
-  if (info.popularity && info.popularity >= 40) tips.push('מהמקומות המפורסמים באזור – הגעה בשעות הבוקר המוקדמות עוזרת להימנע מעומס')
+  if (website) tips.push(T.places.k32)
+  if (info.popularity && info.popularity >= 40) tips.push(T.places.k31)
 
   const gallery = await placeGallery(info, commonsCat, article).catch(() => [])
   const activities = activitiesFor(info, summary)
@@ -577,24 +578,24 @@ async function placeGallery(info: PlaceInfo, commonsCat?: string, article?: { la
 /* ---------- what to do there ---------- */
 
 const ACTIVITIES: Record<StopKind, string[]> = {
-  museum: ['לראות את התערוכות והאוספים הקבועים', 'לבדוק אם יש תערוכה מתחלפת או סיור מודרך', 'לחנות המוזיאון ולבית הקפה, אם יש'],
-  heritage: ['לסייר במקום ולהכיר את ההיסטוריה שלו', 'לצלם – בשעות הבוקר או לפני השקיעה האור הכי יפה', 'לחפש סיור מודרך או מדריך קולי'],
-  nature: ['טיול רגלי או הליכה נינוחה', 'פיקניק או מנוחה בצל', 'צילום נוף וטבע'],
-  beach: ['רחצה בים ושיזוף', 'ספורט מים או הליכה לאורך החוף', 'שקיעה על החוף'],
-  view: ['תצפית על העיר והסביבה', 'צילום – בעיקר בשקיעה', 'עצירה קצרה במסלול – לרוב 20–40 דקות מספיקות'],
-  market: ['טעימות של אוכל מקומי', 'קניית מזכרות ומוצרים מקומיים', 'להגיע בבוקר, כשהדוכנים מלאים'],
-  food: ['ארוחה במסעדה', 'לטעום מנה מקומית מוכרת', 'כדאי להזמין מקום מראש בערבים ובסופי שבוע'],
-  shopping: ['קניות בחנויות ובמותגים', 'לחפש מוצרים מקומיים', 'הפסקת קפה בין החנויות'],
-  street: ['הליכה לאורך הרחוב והתרשמות מהבניינים', 'בתי קפה, חנויות ומופעי רחוב', 'בערב הרחוב מואר ותוסס – שווה לחזור'],
+  museum: [T.places.k30, T.places.k29, T.places.k28],
+  heritage: [T.places.k27, T.places.k26, T.places.k25],
+  nature: [T.places.k24, T.places.k23, T.places.k22],
+  beach: [T.places.k21, T.places.k20, T.places.k19],
+  view: [T.places.k18, T.places.k17, T.places.k16],
+  market: [T.places.k15, T.places.k14, T.places.k13],
+  food: [T.places.k12, T.places.k11, T.places.k10],
+  shopping: [T.places.k9, T.places.k8, T.places.k7],
+  street: [T.places.k6, T.places.k5, T.places.k4],
 }
 
 /** What visitors typically do there: by kind of place, plus hints from the summary */
 function activitiesFor(info: PlaceInfo, summary = '') {
   const list = [...ACTIVITIES[info.kind]]
   const t = summary.toLowerCase()
-  if (/מגדל|tower|כיפה|dome/.test(t)) list.unshift('לעלות לתצפית מלמעלה, אם הגישה פתוחה')
-  if (/גן |garden|פארק|park/.test(t) && info.kind !== 'nature') list.push('להסתובב בגנים שמסביב')
-  if (/כנסי|בזיליק|קתדר|church|basilica|cathedral|מנזר|monastery/.test(t)) list.push('לבוש צנוע (כתפיים וברכיים מכוסות) נדרש בדרך כלל')
+  if (/מגדל|tower|כיפה|dome/.test(t)) list.unshift(T.places.k3)
+  if (/גן |garden|פארק|park/.test(t) && info.kind !== 'nature') list.push(T.places.k2)
+  if (/כנסי|בזיליק|קתדר|church|basilica|cathedral|מנזר|monastery/.test(t)) list.push(T.places.k1)
   return list.slice(0, 4)
 }
 
