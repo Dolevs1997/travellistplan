@@ -24,6 +24,10 @@ for (const ns of NAMESPACES) {
 
 const tx = (s: string) => inCurrent.get(s) ?? s
 
+/** A built-in destination's English name, for sites that search in English (Booking, Airbnb, Rome2Rio) */
+const toEnglish = new Map(Object.keys(he.destinations).map((k) => [(he.destinations as unknown as Strings)[k], (en.destinations as unknown as Strings)[k]]))
+export const englishName = (s: string) => toEnglish.get(s) ?? s
+
 const dest = <D extends Destination | null | undefined>(d: D): D => (d ? { ...d, name: tx(d.name), country: tx(d.country) } : d)
 
 /** "ליד X" / "Near X" in the current language */

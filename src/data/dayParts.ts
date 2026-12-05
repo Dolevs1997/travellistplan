@@ -147,14 +147,20 @@ export function retimeStop(day: Day, stopId: string, start: number, minutes: num
   return { ...none, stops: relink([...before, placed, ...timed], was), moved, overlaps, stuck }
 }
 
-/** Whether a place is open for the whole time, from that day's hours ("10:00–19:00"); undefined when unknown */
+/**
+ * Whether a place is open for the whole time, from that day's hours: "10:00–19:00", "9:00 AM – 5:00 PM",
+ * several ranges, "Closed" or "Open 24 hours". Undefined when unknown.
+ */
 export function openDuring(hours: string | undefined, start: number, end: number) {
-  if (!hours || /am|pm/i.test(hours)) return undefined
+  if (!hours) return undefined
   if (/closed|סגור/i.test(hours)) return false
   if (/24/.test(hours) && !/\d:\d/.test(hours)) return true
-  const ranges = [...hours.matchAll(/(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})/g)].map((m) => {
-    const from = Number(m[1]) * 60 + Number(m[2])
-    const to = Number(m[3]) * 60 + Number(m[4])
+  const at = (h: string, m: string | undefined, ap: string | undefined) => (ap ? (Number(h) % 12) + (/p/i.test(ap) ? 12 : 0) : Number(h)) * 60 + Number(m ?? 0)
+  const ranges = [...hours.matchAll(/(\d{1,2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?\s*[–—-]\s*(\d{1,2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?/g)].map((m) => {
+    // "9:00 – 5:00 PM": the first time takes the second's AM/PM only when that keeps it before the second
+    const toAp = m[6]
+    const from = at(m[1], m[2], m[3] ?? (toAp && Number(m[1]) % 12 <= Number(m[4]) % 12 ? toAp : undefined))
+    const to = at(m[4], m[5], toAp)
     return [from, to <= from ? to + 24 * 60 : to]
   })
   if (!ranges.length) return undefined

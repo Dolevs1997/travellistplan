@@ -141,11 +141,22 @@ export function toPlaceInfo(p: ExplorePlace, cat?: ExploreCat): PlaceInfo {
   }
 }
 
-/** That date's opening hours ("10:00–18:00"), from Google's Monday-first list */
+/** Weekday names as Google starts each line, Sunday first: in Hebrew the list starts on Sunday, in English on Monday */
+const WEEKDAY_NAMES = [
+  ['יום ראשון', 'Sunday'],
+  ['יום שני', 'Monday'],
+  ['יום שלישי', 'Tuesday'],
+  ['יום רביעי', 'Wednesday'],
+  ['יום חמישי', 'Thursday'],
+  ['יום שישי', 'Friday'],
+  ['שבת', 'Saturday'],
+]
+
+/** That date's opening hours ("10:00–18:00"), found by the weekday's name (else from a Monday-first list) */
 export function hoursOn(hours: string[] | undefined, isoDate: string) {
   if (!hours?.length) return undefined
   const day = new Date(`${isoDate}T12:00:00`).getDay() // Sunday = 0
-  const line = hours[(day + 6) % 7]
+  const line = hours.find((l) => WEEKDAY_NAMES[day].some((n) => l.startsWith(n) || l.startsWith(`יום ${n}`))) ?? hours[(day + 6) % 7]
   return line?.slice(line.indexOf(':') + 1).trim() || undefined
 }
 

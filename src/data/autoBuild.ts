@@ -1,5 +1,7 @@
 import { explore, exploreAvailable, toPlaceInfo, type ExploreCat, type ExplorePlace } from './explore'
-import { flightPlan, stayOf } from './flightPlan'
+import { flightPlan, stayOf, transferPlans } from './flightPlan'
+import { openDuring } from './dayParts'
+import { hoursOn } from './explore'
 import { DEFAULT_VISIT, distanceKm, estimateTransit, fromMin, tripLegs } from './helpers'
 import type { PlaceInfo, Stop, Trip } from './types'
 import { visitsOnDay } from './visits'
@@ -22,6 +24,8 @@ const DAY_START = { relaxed: 10 * 60 + 30, balanced: 10 * 60, packed: 9 * 60 } a
 const SIGHTS_UNTIL = { relaxed: 18 * 60, balanced: 18 * 60 + 30, packed: 19 * 60 } as const
 const DINNER = 19 * 60 + 30
 const CHAINS = /mcdonald|burger king|kfc|starbucks|hard rock|subway|pizza hut|domino|five guys|taco bell|telepizza/i
+/** Places that sell food but aren't a lunch or dinner */
+const NOT_A_MEAL = ['bakery', 'cafe', 'coffee_shop', 'ice_cream_shop', 'dessert_shop', 'confectionery', 'juice_shop', 'donut_shop']
 const FOOD_TYPES = ['restaurant', 'cafe', 'coffee_shop', 'bakery', 'bar', 'food', 'meal_takeaway']
 
 interface Cand {
@@ -40,7 +44,7 @@ function candidates(lists: { cat: ExploreCat; places: ExplorePlace[] }[], food: 
       if (seen.has(p.id) || p.types.includes('lodging')) continue
       if (!food && p.types.some((t) => FOOD_TYPES.includes(t))) continue
       // Meals at sit-down restaurants: not a bakery, café or fast-food chain
-      if (food && (!p.types.includes('restaurant') || ['bakery', 'cafe', 'coffee_shop'].includes(p.types[0]) || CHAINS.test(p.name))) continue
+      if (food && (!p.types.includes('restaurant') || p.types.some((t) => NOT_A_MEAL.includes(t)) || CHAINS.test(p.name))) continue
       seen.set(p.id, { id: p.id, place: toPlaceInfo(p, cat), score: scoreOf(p) })
     }
   const all = [...seen.values()]
@@ -58,7 +62,19 @@ function areaOf(sights: Cand[]) {
   return { lat, lng, label: T.autoBuild.k1(near.place.name) }
 }
 
+/** Big, famous museums and sites take longer, and are best booked ahead */
+const TICKETED = /castle|palace|fortress|amphithea|archaeolog|monastery|museum|gallery|טירה|ארמון|מבצר|אמפית|ארכאולוג|ארכיאולוג|מנזר|מוזיאון|גלרי/i
+const OPEN_AIR = /piazza|plaza|square|fountain|bridge|ponte|fontana|כיכר|פיאצה|מזרקת|גשר|פונטה/i
+/** A famous museum, or a famous castle, palace or ancient site – not a square, fountain or bridge */
+const famous = (p: PlaceInfo) =>
+  (p.kind === 'museum' && (p.ratingCount ?? 0) >= 30000) || (p.kind === 'heritage' && (p.ratingCount ?? 0) >= 60000 && !OPEN_AIR.test(p.name) && TICKETED.test(`${p.description ?? ''} ${p.name}`))
+const visitMinutes = (p: PlaceInfo) => (famous(p) ? (p.kind === 'museum' ? 150 : 120) : DEFAULT_VISIT[p.kind])
+
+/** The same place twice: the same spot (a statue inside its museum, a cathedral on its square) or a branch of a chain */
+const nameKey = (name: string) => name.toLowerCase().split(/\s[-–(|]|,/)[0].trim()
+
 interface DayFill {
+  date: string
   start: number
   /** The last place has to end by then (and, with `returnTo`, leave time to get back) */
   end: number
@@ -68,18 +84,22 @@ interface DayFill {
   dinner: boolean
 }
 
-function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>) {
+function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>, spots: { lat: number; lng: number }[], names: Set<string>) {
   const out: { c: Cand; start: number; minutes: number }[] = []
   let t = o.start
   let cur = o.from
   let lunch = !(o.start <= 13 * 60 && o.end >= 14 * 60)
   let n = 0
-  const pick = (list: Cand[], maxKm: number) => {
+  const pick = (list: Cand[], maxKm: number, minutes?: number, notBefore = 0) => {
     let best: { c: Cand; v: number } | null = null
     for (const c of list) {
-      if (used.has(c.id)) continue
+      if (used.has(c.id) || names.has(nameKey(c.place.name))) continue
+      if (spots.some((s) => distanceKm(s, c.place) < 0.15)) continue
       const km = distanceKm(cur, c.place)
       if (km > maxKm) continue
+      // Closed then (a museum on its day off, a restaurant between lunch and dinner)
+      const at = Math.max(notBefore, round5(t + estimateTransit(cur, c.place).minutes))
+      if (openDuring(hoursOn(c.place.hoursText, o.date), at, at + (minutes ?? visitMinutes(c.place))) === false) continue
       const v = c.score - km * 0.8
       if (!best || v > best.v) best = { c, v }
     }
@@ -92,23 +112,25 @@ function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>) {
     if (start + minutes + back > latest) return false
     out.push({ c, start, minutes })
     used.add(c.id)
+    names.add(nameKey(c.place.name))
+    if (c.place.kind !== 'food') spots.push(c.place)
     t = start + minutes
     cur = c.place
     return true
   }
   for (;;) {
     if (!lunch && t >= 12 * 60 + 15) {
-      tryAdd(pick(food, 1.5) ?? pick(food, 4), 60)
+      tryAdd(pick(food, 1.5, 60) ?? pick(food, 4, 60), 60)
       lunch = true
       continue
     }
     if (n >= o.count) break
     const c = pick(sights, 3) ?? pick(sights, 8)
-    if (!c || !tryAdd(c, DEFAULT_VISIT[c.place.kind])) break
+    if (!c || !tryAdd(c, visitMinutes(c.place))) break
     n++
   }
-  if (!lunch && t <= 14 * 60 + 30) tryAdd(pick(food, 1.5) ?? pick(food, 4), 60)
-  if (o.dinner) tryAdd(pick(food, 1.5) ?? pick(food, 5), 75, DINNER, 22 * 60 + 30)
+  if (!lunch && t <= 14 * 60 + 30) tryAdd(pick(food, 1.5, 60) ?? pick(food, 4, 60), 60)
+  if (o.dinner) tryAdd(pick(food, 1.5, 75, DINNER) ?? pick(food, 5, 75, DINNER), 75, DINNER, 22 * 60 + 30)
   return out
 }
 
@@ -152,17 +174,21 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
   // Each day, from where you sleep, between the flights
   const withStays: Trip = { ...trip, brief: { ...brief, stays } }
   const plan = flightPlan(withStays)
+  const moves = transferPlans(withStays)
   const used = new Set<string>()
+  const names = new Set<string>()
   const days: BuiltDay[] = []
   const pace = brief.pace
   legs.forEach((leg, legIndex) => {
     const stay = stayOf(withStays, legIndex)!
-    leg.days.forEach((day, k) => {
+    // Places already in this city's days, so the same spot isn't visited twice under another name
+    const spots: { lat: number; lng: number }[] = []
+    leg.days.forEach((day) => {
       const dayIndex = trip.days.indexOf(day)
       if (visitsOnDay(brief, dayIndex).length) return
       let start: number = DAY_START[pace]
       let end: number = SIGHTS_UNTIL[pace]
-      let count: number = PER_DAY[pace]
+      const count: number = PER_DAY[pace]
       let dinner = true
       let returnTo: DayFill['returnTo']
       const built: BuiltDay = { dayId: day.id, stops: [] }
@@ -170,10 +196,12 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
         if (plan.arrive.startAt === null) return
         start = Math.max(start, plan.arrive.startAt)
         built.start = fromMin(start)
-      } else if (legIndex > 0 && k === 0) {
-        // Moving to the next city in the morning
-        start = 14 * 60
-        count = Math.max(1, count - 2)
+      } else if (moves.has(day.id)) {
+        // Moving to the next city in the morning: places start after checking in there
+        const startAt = moves.get(day.id)!.startAt
+        if (startAt === null) return
+        start = Math.max(start, startAt)
+        built.start = fromMin(start)
       }
       if (plan.depart?.dayId === day.id) {
         if (!plan.depart.window) return
@@ -184,7 +212,7 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
         built.end = fromMin(plan.depart.window[1] + 10)
       }
       if (end - start < 45 && !dinner) return
-      const picked = fillDay({ start, end, count, from: stay, returnTo, dinner }, pools[legIndex].sights, pools[legIndex].food, used)
+      const picked = fillDay({ date: day.date, start, end, count, from: stay, returnTo, dinner }, pools[legIndex].sights, pools[legIndex].food, used, spots, names)
       const stops: Stop[] = picked.map(({ c, start: at, minutes }, n) => ({
         id: `auto-${c.id.replace(/\W/g, '').slice(-14)}-${dayIndex}-${n}`,
         name: c.place.name,
@@ -195,6 +223,7 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
         start: fromMin(at),
         end: fromMin(at + minutes),
         info: c.place,
+        ...(famous(c.place) ? { needsBooking: true } : {}),
       }))
       built.stops = stops.map((s, n) => (stops[n + 1] ? { ...s, transitToNext: estimateTransit(s, stops[n + 1]) } : s))
       built.start ??= fromMin(start)

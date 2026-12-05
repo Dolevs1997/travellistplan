@@ -3,6 +3,7 @@ import { DESTINATIONS } from './destinations'
 import { isoRange, shortDate } from './helpers'
 import type { PlanOp } from './aiPlan'
 import { T } from '../i18n'
+import { englishName } from '../i18n/localizeTrip'
 
 /** The answers of the new-trip wizard (where, who, when, how, how much), also kept on the trip */
 
@@ -134,7 +135,7 @@ export const money = (n: number) => `₪${Math.round(n).toLocaleString('en-US')}
 export function lodgingLinks(b: TripBrief, name: string, checkIn: string, checkOut: string) {
   const kids = b.children.length
   const booking = new URL('https://www.booking.com/searchresults.html')
-  booking.searchParams.set('ss', name)
+  booking.searchParams.set('ss', englishName(name))
   if (checkIn && checkOut) {
     booking.searchParams.set('checkin', checkIn)
     booking.searchParams.set('checkout', checkOut)
@@ -144,7 +145,7 @@ export function lodgingLinks(b: TripBrief, name: string, checkIn: string, checkO
   booking.searchParams.set('no_rooms', String(b.rooms))
   b.children.forEach((age) => booking.searchParams.append('age', String(age)))
 
-  const airbnb = new URL(`https://www.airbnb.com/s/${encodeURIComponent(name)}/homes`)
+  const airbnb = new URL(`https://www.airbnb.com/s/${encodeURIComponent(englishName(name))}/homes`)
   if (checkIn && checkOut) {
     airbnb.searchParams.set('checkin', checkIn)
     airbnb.searchParams.set('checkout', checkOut)
@@ -153,7 +154,7 @@ export function lodgingLinks(b: TripBrief, name: string, checkIn: string, checkO
   if (kids) airbnb.searchParams.set('children', String(kids))
 
   const google = new URL('https://www.google.com/travel/search')
-  google.searchParams.set('q', `Hotels in ${name}`)
+  google.searchParams.set('q', `Hotels in ${englishName(name)}`)
 
   return [
     { id: 'booking', label: 'Booking.com', url: booking.toString() },
