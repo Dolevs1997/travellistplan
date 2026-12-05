@@ -80,6 +80,15 @@ export const FlightsStep: Dict['FlightsStep'] = {
   k26: 'Outbound',
   k27: 'So the first and last day start and end on time',
   k28: 'Flights and stay',
+  k29: 'No flights yet? Search here',
+  k30: (a0, a1, a2, a3, a4) => `Tel Aviv → ${a0} on ${a1} · home from ${a2} on ${a3} · ${a4} travellers. Opens with everything filled in.`,
+  k31: 'Suggest a place to stay in each city',
+  k32: (a0) => `Well rated, in the handiest area, for your budget (${a0})`,
+  k33: "Just a recommended area, I'll choose the place",
+  k34: 'Type of stay',
+  k35: 'Hotel',
+  k36: 'Apartment',
+  k37: 'Either',
 }
 
 export const Home: Dict['Home'] = {

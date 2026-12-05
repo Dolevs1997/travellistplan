@@ -239,13 +239,32 @@ export interface TripBrief {
   /** Flight times, to fit the first and last day around them */
   flights?: TripFlights
   /** Lodging for the automatic build: a recommended area, or places you already booked */
-  lodgingMode?: 'auto' | 'booked'
+  lodgingMode?: 'suggest' | 'auto' | 'booked'
+  /** For a suggested place to stay: a hotel, an apartment, or either */
+  stayType?: 'hotel' | 'apartment' | 'any'
+  /** The suggested place in each city, by leg (not booked yet) */
+  staySuggestions?: (StaySuggestion | null)[]
+  /** What's marked as booked on the to-book list: 'flights', 'move-<leg>' */
+  booked?: Record<string, boolean>
   /** Booked places by leg, entered before building (turned into the trip's lodging) */
   bookedStays?: ({ name: string; address?: string; lat: number; lng: number } | null)[]
   /** The recommended area to sleep in, by leg, chosen by the automatic build */
   stays?: ({ lat: number; lng: number; label: string } | null)[]
   /** The automatic build already ran for this trip */
   autoBuilt?: boolean
+}
+
+/** A place to stay the automatic build suggests; an apartment without a name is a suggested area */
+export interface StaySuggestion {
+  kind: 'hotel' | 'apartment'
+  name?: string
+  lat: number
+  lng: number
+  area?: string
+  rating?: number
+  ratingCount?: number
+  photo?: string
+  placeId?: string
 }
 
 export interface TripFlights {

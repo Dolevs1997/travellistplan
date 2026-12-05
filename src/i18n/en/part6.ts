@@ -1,0 +1,26 @@
+import type { Dict } from '../he'
+
+export const BookingList: Dict['BookingList'] = {
+  k1: 'Still to book',
+  k2: (a0, a1) => `${a0} of ${a1}`,
+  k3: 'Flights',
+  k4: (a0, a1, a2) => `Tel Aviv → ${a0} · home from ${a1} · ${a2} travellers`,
+  k5: 'Search',
+  k6: 'Suggestion · not booked',
+  k7: 'Change',
+  k8: (a0) => `about ${a0} a night · estimate`,
+  k9: (a0, a1) => `${a0} nights in ${a1}`,
+  k10: 'Hotel',
+  k11: 'Apartment',
+  k12: (a0) => `Apartment in ${a0}`,
+  k13: 'Booked',
+  k14: (a0) => `Mark ${a0} as booked`,
+  k15: (a0) => `Unmark ${a0}`,
+  k16: (a0, a1) => `${a0} to ${a1}`,
+  k17: 'Times and prices',
+  k18: 'Tickets for sights',
+  k19: 'All tickets booked',
+  k20: "Booking happens on those sites. Once you've booked, mark it here.",
+  k21: "The price is an estimate from the destination's price level and your budget, not a real price.",
+  k24: 'Apartments in the recommended area',
+}

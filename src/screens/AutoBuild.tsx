@@ -30,7 +30,7 @@ export default function AutoBuild() {
     running.add(trip.id)
     autoBuild(trip, (done) => setLegsDone(done))
       .then((r) => {
-        dispatch({ type: 'setBrief', brief: { ...brief, stays: r.stays, autoBuilt: true } })
+        dispatch({ type: 'setBrief', brief: { ...brief, stays: r.stays, staySuggestions: r.staySuggestions, autoBuilt: true } })
         for (const d of r.days) {
           const day = trip.days.find((x) => x.id === d.dayId)
           if (d.start || d.end) dispatch({ type: 'setDayHours', dayId: d.dayId, start: d.start ?? day?.startTime ?? '10:00', end: d.end ?? day?.endTime ?? '18:00' })

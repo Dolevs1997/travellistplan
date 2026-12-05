@@ -1,4 +1,5 @@
 import type { Dict } from './he'
+import { BookingList } from './en/part6'
 import { AddPlaces, AllDays, AutoBuild, Budget, BuildOwn, CarRental, City, DayFood, DayMeals } from './en/part1'
 import { EditTrip, FlightsStep, Home, Lodging, LodgingSearch, Nearby, NoTrip, Overview, PlaceDetail, PlaceInfo, PlaceParts } from './en/part2'
 import { PlanSections, Profile, Restaurant, RoutePicker, Spot, StopTimeSheet, Timeline, Transfer, TripFields, TripMap, TripPlan, TripScreen, TripStore } from './en/part3'
@@ -7,6 +8,7 @@ import { destinations, eat, explore, flightPlan, helpers, lodging, mockTrip, pla
 
 /** English text of the app: same keys as he.ts (TypeScript checks nothing is missing) */
 export const en: Dict = {
+  BookingList,
   AddPlaces,
   AllDays,
   AutoBuild,
