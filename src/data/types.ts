@@ -201,7 +201,7 @@ export interface Visit {
 /** The answers of the new-trip wizard, kept on the trip (see src/data/brief.ts) */
 export interface TripBrief {
   /** Destinations in order. With several, `nights` sets the length; with one, the dates do */
-  legs: { destination: Destination; nights: number }[]
+  legs: { destination: Destination; nights: number; /** A city that shares the nights of this country (see countryLegs) */ inCountry?: Destination }[]
   multi: boolean
   adults: number
   /** Age of each child */
