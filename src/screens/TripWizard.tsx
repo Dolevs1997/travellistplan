@@ -5,6 +5,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities'
 import { AddCity, Chip, RoundStepper } from '../components/TripFields'
 import FlightsStep from '../components/FlightsStep'
+import { addDestination, countryInTrip, removeCity, setCityNights } from '../data/countryLegs'
 import { DEFAULT_FLIGHTS } from '../data/flightPlan'
 import { useVisitEditor } from '../components/VisitParts'
 import { visitBetween, visitsWithoutLeg } from '../data/visits'
@@ -251,12 +252,33 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
   const setLegs = (next: TripBrief['legs'], nextTransfers = transfers) =>
     patch({ legs: next, multi: true, transfers: nextTransfers.slice(0, Math.max(0, next.length - 1)), intercity: [...new Set(nextTransfers.filter(Boolean))] })
 
+  const [joined, setJoined] = useState<{ text: string; sub: string; before: Pick<TripBrief, 'legs' | 'transfers'> } | null>(null)
   const addLeg = (d: Destination) => {
-    if (!legs.some((l) => l.destination.id === d.id)) setLegs([...legs, { destination: d, nights: 3 }])
+    if (!legs.some((l) => l.destination.id === d.id)) {
+      const r = addDestination(legs, transfers, d)
+      setLegs(r.legs, r.transfers)
+      const j = r.joined
+      setJoined(
+        j
+          ? {
+              text: T.TripWizard.k126(d.name, j.country.name),
+              sub: j.replaced ? T.TripWizard.k128(j.country.name, j.nights) : j.from ? T.TripWizard.k127(j.nights, j.from) : T.TripWizard.k132,
+              before: { legs, transfers },
+            }
+          : null,
+      )
+    }
     setAdding(false)
   }
-  const setNights = (i: number, n: number) => setLegs(legs.map((l, k) => (k === i ? { ...l, nights: n } : l)))
+  const setNights = (i: number, n: number) => setLegs(setCityNights(legs, i, n))
   const removeLeg = (i: number) => {
+    const asCountry = removeCity(legs, i)
+    if (asCountry) {
+      // The city's nights stay in its country
+      const gone = asCountry.length < legs.length
+      setLegs(asCountry, gone ? transfers.filter((_, k) => k !== Math.max(0, i - 1)) : transfers)
+      return
+    }
     const next = legs.filter((_, k) => k !== i)
     const nextTransfers = transfers.filter((_, k) => k !== Math.max(0, i - 1))
     patch({ legs: next, multi: true, transfers: nextTransfers.slice(0, Math.max(0, next.length - 1)), intercity: [...new Set(nextTransfers.filter(Boolean))], visits: next.length ? visitsWithoutLeg(brief, i) : [] })
@@ -327,13 +349,33 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
                     )}
                   </li>
                 )}
-                <LegRow leg={leg} onNights={(n) => setNights(i, n)} onRemove={() => removeLeg(i)} onToVisit={i > 0 ? () => visitsUi.convertLeg(i) : undefined} />
+                {leg.inCountry && legs[i - 1]?.inCountry?.id !== leg.inCountry.id && (
+                  <CountryHeader
+                    country={leg.inCountry}
+                    cities={legs.filter((l) => l.inCountry?.id === leg.inCountry!.id)}
+                    onNights={(delta) => {
+                      // The country's total changes on its last city
+                      let last = i
+                      while (legs[last + 1]?.inCountry?.id === leg.inCountry!.id) last++
+                      if (legs[last].nights + delta >= 1) setLegs(legs.map((l, k) => (k === last ? { ...l, nights: l.nights + delta } : l)))
+                    }}
+                  />
+                )}
+                <LegRow leg={leg} inGroup={!!leg.inCountry} onNights={(n) => setNights(i, n)} onRemove={() => removeLeg(i)} onToVisit={i > 0 && !leg.inCountry ? () => visitsUi.convertLeg(i) : undefined} />
+                {leg.inCountry && legs[i + 1]?.inCountry?.id !== leg.inCountry.id && (
+                  <li>
+                    <button type="button" onClick={() => setAdding(true)} className="ms-3 flex h-10 items-center gap-2 border-s-2 border-accent/40 ps-3 text-sm font-semibold text-accent">
+                      <Plus size={16} aria-hidden="true" />
+                      {T.TripWizard.k130(leg.inCountry.name)}
+                    </button>
+                  </li>
+                )}
                 {visitsUi.cardsAfter(leg.destination.id)}
               </Fragment>
             ))}
             <li>
               {adding || legs.length === 0 ? (
-                <AddCity onPick={addLeg} onCancel={legs.length ? () => setAdding(false) : undefined} autoFocus={adding} skip={ids} />
+                <AddCity onPick={addLeg} onCancel={legs.length ? () => setAdding(false) : undefined} autoFocus={adding} skip={ids} insideOf={(d) => countryInTrip(legs, d)} />
               ) : (
                 <button
                   type="button"
@@ -350,6 +392,24 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
         </SortableContext>
       </DndContext>
       {visitsUi.sheet}
+      {joined && (
+        <div role="status" className="flex items-center gap-2.5 rounded-2xl bg-text py-2.5 ps-3.5 pe-2 text-bg">
+          <span className="flex min-w-0 flex-1 flex-col gap-px">
+            <span className="text-sm font-semibold">{joined.text}</span>
+            <span className="text-xs opacity-75">{joined.sub}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setLegs(joined.before.legs, joined.before.transfers ?? [])
+              setJoined(null)
+            }}
+            className="h-9 shrink-0 rounded-[11px] bg-bg px-3 text-sm font-semibold text-text"
+          >
+            {T.TripWizard.k131}
+          </button>
+        </div>
+      )}
 
       {totalNights(brief) + 1 > MAX_TRIP_DAYS && (
         <p role="alert" className="rounded-card border border-dashed border-accent-2 bg-accent-2/6 px-3 py-2 text-[13px] text-accent-2">
@@ -378,8 +438,36 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
   )
 }
 
+/** A country whose cities share its nights: its name, how many cities, and the total (changes the trip's length) */
+function CountryHeader({ country, cities, onNights }: { country: Destination; cities: TripBrief['legs']; onNights: (delta: number) => void }) {
+  const total = cities.reduce((n, l) => n + l.nights, 0)
+  const small = 'flex size-9 items-center justify-center rounded-full bg-raised text-text transition-opacity duration-200 ease-out disabled:opacity-35'
+  return (
+    <li className="mt-1 flex flex-col gap-1 rounded-card border-[1.5px] border-accent bg-accent/6 px-3 py-2.5">
+      <div className="flex items-center gap-2.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-px">
+          <span className="truncate text-base font-bold">{country.name}</span>
+          <span className="text-xs text-muted">{cities.length === 1 ? T.TripWizard.k129 : T.TripWizard.k106(cities.length)}</span>
+        </span>
+        <div className="flex items-center gap-1" role="group" aria-label={T.TripWizard.k67(country.name)}>
+          <button type="button" aria-label={T.TripWizard.k63(country.name)} disabled={total <= cities.length} onClick={() => onNights(-1)} className={small}>
+            <Minus size={16} aria-hidden="true" />
+          </button>
+          <span className="min-w-11 text-center text-sm font-semibold" aria-live="polite">
+            {T.TripWizard.k61(total)}
+          </span>
+          <button type="button" aria-label={T.TripWizard.k60(country.name)} onClick={() => onNights(1)} className={small}>
+            <Plus size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      {cities.length > 1 && <span className="text-xs leading-relaxed text-muted">{T.TripWizard.k133}</span>}
+    </li>
+  )
+}
+
 /** One destination: photo, name, and a nights counter; drag the row to reorder. At one night the minus removes it. */
-function LegRow({ leg, onNights, onRemove, onToVisit }: { leg: TripBrief['legs'][number]; onNights: (n: number) => void; onRemove: () => void; onToVisit?: () => void }) {
+function LegRow({ leg, inGroup, onNights, onRemove, onToVisit }: { leg: TripBrief['legs'][number]; inGroup?: boolean; onNights: (n: number) => void; onRemove: () => void; onToVisit?: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: leg.destination.id })
   const photo = useCityPhoto(leg.destination)
   const [failed, setFailed] = useState(false)
@@ -389,7 +477,7 @@ function LegRow({ leg, onNights, onRemove, onToVisit }: { leg: TripBrief['legs']
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cx('flex items-center gap-2.5 rounded-card border border-border bg-surface p-2', isDragging && 'relative z-10 shadow-[var(--float-shadow)]')}
+      className={cx('flex items-center gap-2.5 rounded-card border border-border bg-surface p-2', inGroup && 'ms-3', isDragging && 'relative z-10 shadow-[var(--float-shadow)]')}
     >
       <span {...attributes} {...listeners} aria-label={T.TripWizard.k69(name)} className="flex shrink-0 cursor-grab touch-none items-center gap-2.5 rounded-tile">
         {photo && !failed ? (

@@ -124,6 +124,16 @@ export const TripWizard: Dict['TripWizard'] = {
   k121: (a0, a1, a2, a3, a4) => `${a0} ${a1}, estimated flight ₪${a2}${a3}${a4}`,
   k122: (a0, a1) => `${a0} pace${a1}`,
   k123: (a0, a1) => `${a0} adults${a1}`,
+  k124: (a0) => `In ${a0}`,
+  k125: (a0) => `Shares the nights in ${a0}, without making the trip longer`,
+  k126: (a0, a1) => `${a0} is now part of ${a1}`,
+  k127: (a0, a1) => `${a0} nights moved to it from ${a1}. The trip is still the same length`,
+  k128: (a0, a1) => `In place of ${a0}, with the same ${a1} nights`,
+  k129: '1 city',
+  k130: (a0) => `Another city in ${a0}`,
+  k131: 'Undo',
+  k132: 'One night added to the trip',
+  k133: 'Plus or minus on a city moves a night to the city next to it. On the country they change the length of the trip.',
 }
 
 export const UndoRemove: Dict['UndoRemove'] = {

@@ -33,6 +33,7 @@ export function AddCity({
   skip,
   placeholder = T.TripFields.k13,
   browseOpen = false,
+  insideOf,
 }: {
   onPick: (d: Destination) => void
   onCancel?: () => void
@@ -41,6 +42,8 @@ export function AddCity({
   placeholder?: string
   /** Start with the full list of destinations showing */
   browseOpen?: boolean
+  /** The country in the trip a suggestion belongs to, to say it will share that country's nights */
+  insideOf?: (d: Destination) => Destination | null
 }) {
   const [q, setQ] = useState('')
   const [browse, setBrowse] = useState(browseOpen)
@@ -78,17 +81,23 @@ export function AddCity({
       </label>
       {matches.length > 0 && (
         <ul id={listId} role="listbox" aria-label={T.TripFields.k10} className="overflow-hidden rounded-card border border-border bg-surface">
-          {matches.map((d) => (
-            <li key={d.id} role="option" aria-selected="false">
-              <button type="button" onClick={() => onPick(d)} className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-raised">
-                <MapPin size={18} className="shrink-0 text-accent" aria-hidden="true" />
-                <span className="flex flex-col">
-                  <span className="text-[15px] font-medium">{d.name}</span>
-                  <span className="text-xs text-muted">{destinationSub(d)}</span>
-                </span>
-              </button>
-            </li>
-          ))}
+          {matches.map((d) => {
+            const country = insideOf?.(d)
+            return (
+              <li key={d.id} role="option" aria-selected="false">
+                <button type="button" onClick={() => onPick(d)} className={cx('flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-raised', country && 'bg-accent/6')}>
+                  <MapPin size={18} className="shrink-0 text-accent" aria-hidden="true" />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="flex items-center gap-1.5">
+                      <span className="text-[15px] font-medium">{d.name}</span>
+                      {country && <span className="rounded-full bg-accent px-2 py-px text-[11px] font-bold text-on-accent">{T.TripWizard.k124(country.name)}</span>}
+                    </span>
+                    <span className="text-xs text-muted">{country ? T.TripWizard.k125(country.name) : destinationSub(d)}</span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
       {loading && (
