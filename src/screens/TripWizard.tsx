@@ -128,7 +128,7 @@ export default function TripWizard() {
 
   /** Creates the trip with the route and dates from the answers, then builds its days around the flights */
   const finish = () => {
-    const b: TripBrief = { ...brief, flights: brief.flights ?? DEFAULT_FLIGHTS, lodgingMode: brief.lodgingMode ?? 'auto' }
+    const b: TripBrief = { ...brief, flights: brief.flights ?? DEFAULT_FLIGHTS, lodgingMode: brief.lodgingMode ?? 'suggest' }
     dispatch({ type: 'createTrip', id: `trip-${Date.now().toString(36)}` })
     dispatch({ type: 'setBrief', brief: b })
     dispatch({ type: 'applyPlan', ops: skeletonOps(b), newTripId: '' })

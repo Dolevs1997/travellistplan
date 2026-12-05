@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Car, Check, MapPin, Plane } from 'lucide-react'
+import { Car, Check, ExternalLink, MapPin, Plane } from 'lucide-react'
 import { airportMinutes, nearestAirport } from '../data/airports'
 import { DEFAULT_FLIGHTS } from '../data/flightPlan'
+import { flightLinks } from '../data/bookingLinks'
+import { TIER_LABEL } from '../data/brief'
 import { fromMin, parseClock, shortDate } from '../data/helpers'
 import { newSession, searchAvailable, spotOf, suggest, type Suggestion } from '../data/placeSearch'
 import type { Destination, TripBrief, TripFlights } from '../data/types'
@@ -18,7 +20,9 @@ export default function FlightsStep({ brief, patch, end }: { brief: TripBrief; p
   const set = (p: Partial<TripFlights>) => patch({ flights: { ...f, ...p } })
   const first = brief.legs[0]?.destination
   const last = brief.legs[brief.legs.length - 1]?.destination
-  const mode = brief.lodgingMode ?? 'auto'
+  const mode = brief.lodgingMode ?? 'suggest'
+  const stayType = brief.stayType ?? 'any'
+  const search = flightLinks(brief, brief.start, end)
   if (!first || !last) return null
 
   return (
@@ -27,6 +31,29 @@ export default function FlightsStep({ brief, patch, end }: { brief: TripBrief; p
         <h1 className="text-[28px] leading-tight font-bold">{T.FlightsStep.k28}</h1>
         <p className="text-[15px] leading-[1.45] text-muted">{T.FlightsStep.k27}</p>
       </div>
+
+      {search && (
+        <section className="flex flex-col gap-2 rounded-card bg-accent/10 p-3" aria-label={T.FlightsStep.k29}>
+          <span className="flex items-center gap-2 text-sm font-bold text-accent">
+            <Plane size={17} aria-hidden="true" />
+            {T.FlightsStep.k29}
+          </span>
+          <span className="text-xs leading-relaxed text-accent">{T.FlightsStep.k30(search.toName, shortDate(brief.start), search.fromName, shortDate(end), brief.adults + brief.children.length)}</span>
+          <span className="flex gap-2">
+            {(
+              [
+                ['Google Flights', search.google],
+                ['Skyscanner', search.skyscanner],
+              ] as const
+            ).map(([label, url]) => (
+              <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-accent bg-surface text-[13px] font-bold text-accent">
+                {label}
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            ))}
+          </span>
+        </section>
+      )}
 
       <FlightCard
         title={T.FlightsStep.k26}
@@ -69,7 +96,8 @@ export default function FlightsStep({ brief, patch, end }: { brief: TripBrief; p
         <div role="radiogroup" aria-label={T.FlightsStep.k14} className="flex flex-col gap-1.5">
           {(
             [
-              ['auto', T.FlightsStep.k13, T.FlightsStep.k12],
+              ['suggest', T.FlightsStep.k31, T.FlightsStep.k32(TIER_LABEL[brief.tier === 'custom' ? 'comfort' : brief.tier])],
+              ['auto', T.FlightsStep.k33, T.FlightsStep.k12],
               ['booked', T.FlightsStep.k11, ''],
             ] as const
           ).map(([id, label, hint]) => (
@@ -89,6 +117,28 @@ export default function FlightsStep({ brief, patch, end }: { brief: TripBrief; p
             </button>
           ))}
         </div>
+        {mode === 'suggest' && (
+          <div role="radiogroup" aria-label={T.FlightsStep.k34} className="flex gap-1.5">
+            {(
+              [
+                ['hotel', T.FlightsStep.k35],
+                ['apartment', T.FlightsStep.k36],
+                ['any', T.FlightsStep.k37],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={stayType === id}
+                onClick={() => patch({ stayType: id })}
+                className={cx('h-10 flex-1 rounded-xl text-[13px]', stayType === id ? 'border-2 border-accent bg-accent/6 font-bold text-accent' : 'border border-border-strong bg-surface font-medium')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {mode === 'booked' &&
           brief.legs.map((leg, i) => (
             <BookedField

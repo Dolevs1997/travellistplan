@@ -1,9 +1,10 @@
 import { explore, exploreAvailable, toPlaceInfo, type ExploreCat, type ExplorePlace } from './explore'
 import { flightPlan, stayOf, transferPlans } from './flightPlan'
+import { suggestStay } from './bookingLinks'
 import { openDuring } from './dayParts'
 import { hoursOn } from './explore'
 import { DEFAULT_VISIT, distanceKm, estimateTransit, fromMin, tripLegs } from './helpers'
-import type { PlaceInfo, Stop, Trip } from './types'
+import type { PlaceInfo, Stop, Trip, TripBrief } from './types'
 import { visitsOnDay } from './visits'
 import { T } from '../i18n'
 
@@ -143,6 +144,8 @@ export interface BuiltDay {
 
 export interface BuildResult {
   stays: ({ lat: number; lng: number; label: string } | null)[]
+  /** The place suggested in each city, when the trip asked for one */
+  staySuggestions?: TripBrief['staySuggestions']
   days: BuiltDay[]
   /** False when no recommendations could be loaded (Google isn't set up, or the request failed) */
   found: boolean
@@ -170,6 +173,15 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
   }
   const found = exploreAvailable() && pools.some((p) => p.sights.length > 0)
   if (!found) return { stays, days: [], found }
+
+  // A hotel or apartment in each city that isn't booked, near the recommended area; the days are built around it
+  let staySuggestions: BuildResult['staySuggestions']
+  if (brief.lodgingMode === 'suggest') {
+    staySuggestions = await Promise.all(stays.map((area) => (area ? suggestStay(brief, area) : Promise.resolve(null))))
+    staySuggestions.forEach((s, i) => {
+      if (s?.name) stays[i] = { lat: s.lat, lng: s.lng, label: s.name }
+    })
+  }
 
   // Each day, from where you sleep, between the flights
   const withStays: Trip = { ...trip, brief: { ...brief, stays } }
@@ -231,7 +243,7 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
       days.push(built)
     })
   })
-  return { stays, days, found }
+  return { stays, staySuggestions, days, found }
 }
 
 const toEnd = (stops: Stop[]) => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, CalendarPlus, Plus, Sparkles, X } from 'lucide-react'
 import FlightRows from '../components/FlightRows'
+import BookingList from '../components/BookingList'
 import RoutePicker from '../components/RoutePicker'
 import StopTimeSheet from '../components/StopTimeSheet'
 import { useRemoveWithUndo } from '../components/UndoRemove'
@@ -180,7 +181,8 @@ export default function AllDays() {
         </div>
       </header>
 
-      <div className="flex flex-col gap-3.5 px-4 pt-1">
+      {trip.brief?.flights && <BookingList trip={trip} />}
+      <div className="flex flex-col gap-3.5 px-4 pt-3.5">
         {trip.days.map((day, i) => {
           const rows = rowsFor(day)
           const slot = freeSlot(day)
