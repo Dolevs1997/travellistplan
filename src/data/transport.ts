@@ -2,6 +2,7 @@ import { priceLevel } from './brief'
 import { distanceKm } from './helpers'
 import type { Destination } from './types'
 import { T } from '../i18n'
+import { englishName } from '../i18n/localizeTrip'
 
 /**
  * Rough estimates for moving between destinations and renting a car. These are models from
@@ -58,11 +59,11 @@ export const crossesSea = (a: { lat: number; lng: number }, b: { lat: number; ln
 export function transferOptions(a: Destination, b: Destination): TransferOption[] {
   const km = distanceKm(a, b) * 1.2 // roads and rails aren't straight
   const level = (priceLevel(a) + priceLevel(b)) / 2
-  const flightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`flights from ${a.name} to ${b.name}`)}`
+  const flightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`flights from ${englishName(a.name)} to ${englishName(b.name)}`)}`
   const options: TransferOption[] = [
     {
       mode: 'רכבת',
-      hours: roundHalf(km / 110 + 0.3),
+      hours: roundHalf(km > 150 ? km / 170 + 0.3 : km / 110 + 0.3),
       low: round5((0.06 * km + 6) * level),
       high: round5((0.1 * km + 10) * level),
       note: T.transport.k13,
@@ -105,7 +106,7 @@ export function transferOptions(a: Destination, b: Destination): TransferOption[
   // Across the sea only a plane or a ferry gets you there
   const sea = crossesSea(a, b)
   // A short hop isn't worth flying; a very long one isn't worth a bus
-  return options.filter((o) => (!sea || o.mode === 'טיסה' || o.mode === 'מעבורת') && !(o.mode === 'טיסה' && km < 250) && !(o.mode === 'אוטובוס' && km > 1500))
+  return options.filter((o) => (sea ? o.mode === 'טיסה' || o.mode === 'מעבורת' : o.mode !== 'מעבורת') && !(o.mode === 'טיסה' && km < 250) && !(o.mode === 'אוטובוס' && km > 1500))
 }
 
 /** The suggested mode for a leg */
@@ -115,7 +116,7 @@ export function recommendedMode(a: Destination, b: Destination): TransferMode {
   return km > 700 ? 'טיסה' : 'רכבת'
 }
 
-export const compareUrl = (a: Destination, b: Destination) => `https://www.rome2rio.com/s/${encodeURIComponent(a.name)}/${encodeURIComponent(b.name)}`
+export const compareUrl = (a: Destination, b: Destination) => `https://www.rome2rio.com/s/${encodeURIComponent(englishName(a.name))}/${encodeURIComponent(englishName(b.name))}`
 
 /* ---------- car rental ---------- */
 

@@ -5,7 +5,7 @@ import RoutePicker from '../components/RoutePicker'
 import StopTimeSheet from '../components/StopTimeSheet'
 import { useRemoveWithUndo } from '../components/UndoRemove'
 import { PARTS, nextInPart } from '../data/dayParts'
-import { flightPlan } from '../data/flightPlan'
+import { flightPlan, transferPlans } from '../data/flightPlan'
 import { DayVisit, useVisitEditor } from '../components/VisitParts'
 import { IconButton, cx } from '../components/ui'
 import { durationLabel, freeSlot, shortDate, slotPartLabel, stopDuration, tripLegs } from '../data/helpers'
@@ -49,6 +49,7 @@ export default function AllDays() {
   const closeTiming = useCallback(() => setTiming(null), [])
   const closePicker = useCallback(() => setPicker(null), [])
   const flights = flightPlan(trip)
+  const moves = transferPlans(trip)
   const sections = useRef(new Map<string, HTMLElement>())
   const stopsCount = trip.days.reduce((n, d) => n + d.stops.length, 0)
   const first = trip.days[0]?.date
@@ -93,7 +94,7 @@ export default function AllDays() {
     const mi = moveIndex[i]
     const dayVisits = visitsOnDay(trip.brief, i)
     // A visit on the way already shows the drive there and onward
-    if (mi >= 0 && !dayVisits.length) {
+    if (mi >= 0 && !dayVisits.length && !moves.has(day.id)) {
       const from = places[i - 1]
       const mode = (brief.transfers?.[mi] as TransferMode | undefined) ?? (from.dest && here.dest ? recommendedMode(from.dest, here.dest) : undefined)
       const opt = mode && from.dest && here.dest ? transferOptions(from.dest, here.dest).find((o) => o.mode === mode) : undefined
@@ -186,7 +187,8 @@ export default function AllDays() {
           const hasVisit = rows.some((r) => r.kind === 'visit')
           const arrive = flights.arrive?.dayId === day.id ? flights.arrive : null
           const depart = flights.depart?.dayId === day.id ? flights.depart : null
-          const empty = day.stops.length === 0 && !hasVisit && !arrive && !depart
+          const move = moves.get(day.id)
+          const empty = day.stops.length === 0 && !hasVisit && !arrive && !depart && !move
           return (
             <section
               key={day.id}
@@ -201,7 +203,7 @@ export default function AllDays() {
                 empty && rows.length === 0 ? 'border-[1.5px] border-dashed border-accent-2/60 bg-accent-2/6' : 'border border-border bg-surface',
               )}
             >
-              <div className={cx('flex items-start justify-between gap-3', (rows.length > 0 || arrive || depart) && 'border-b border-border pb-3')}>
+              <div className={cx('flex items-start justify-between gap-3', (rows.length > 0 || arrive || depart || move) && 'border-b border-border pb-3')}>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className={cx('text-xs font-semibold', empty && rows.length === 0 ? 'text-accent-2' : 'text-accent')}>{cityLine(day, i)}</span>
                   <h2 className="text-lg font-bold">{empty ? (rows.length ? day.title || T.AllDays.k15 : T.AllDays.k14) : day.title || T.AllDays.k13(i + 1)}</h2>
@@ -214,8 +216,9 @@ export default function AllDays() {
                 )}
               </div>
 
-              {(arrive || depart) && (
+              {(arrive || depart || move) && (
                 <div className="pt-2">
+                  {move && <FlightRows rows={move.rows} label={T.AllDays.k25(day.city)} />}
                   {arrive && <FlightRows rows={arrive.rows} label={T.AllDays.k11} />}
                   {depart && <FlightRows rows={depart.before} label={T.AllDays.k10} />}
                 </div>

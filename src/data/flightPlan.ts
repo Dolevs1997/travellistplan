@@ -1,7 +1,8 @@
 import { airportMinutes, nearestAirport } from './airports'
 import { fromMin, toMin, tripLegs } from './helpers'
+import { hoursLabel, recommendedMode, transferOptions, type TransferMode } from './transport'
 import type { Trip, TripFlights } from './types'
-import { T } from '../i18n'
+import { T, tv } from '../i18n'
 
 /**
  * The first and last day around the flights: landing, passports and bags, the ride to where you sleep;
@@ -118,4 +119,43 @@ export function flightPlan(trip: Trip): { arrive: ArrivalPlan | null; depart: De
         window: null,
       }
   return { arrive, depart }
+}
+
+export interface TransferPlan {
+  rows: FlightRow[]
+  /** When the day's places can start in the new city; null when you arrive too late */
+  startAt: number | null
+}
+
+const CHECK_OUT_MOVE = 10 * 60
+
+/**
+ * Days you move to the next city (in a trip built around flights): check out in the morning, the trip there
+ * by the chosen mode, check in. Keyed by the day's id.
+ */
+export function transferPlans(trip: Trip): Map<string, TransferPlan> {
+  const out = new Map<string, TransferPlan>()
+  if (!trip.brief?.flights) return out
+  const legs = tripLegs(trip)
+  legs.forEach((leg, i) => {
+    if (i === 0) return
+    const from = legs[i - 1].destination
+    const to = leg.destination
+    const mode = ((trip.brief?.transfers?.[i - 1] as TransferMode | undefined) || recommendedMode(from, to)) as TransferMode
+    const option = transferOptions(from, to).find((o) => o.mode === mode)
+    const ride = Math.round((option?.hours ?? 2) * 60)
+    // Getting to the station and from it to the hotel; a flight adds airports
+    const extra = mode === 'טיסה' ? 150 : mode === 'רכב' ? 0 : 60
+    const leave = CHECK_OUT_MOVE + 15
+    const arrive = Math.ceil((leave + ride + extra) / 5) * 5
+    const before = stayOf(trip, i - 1)!
+    const after = stayOf(trip, i)!
+    const rows: FlightRow[] = [
+      { time: CHECK_OUT_MOVE, kind: 'bag', title: T.flightPlan.k2(before.name), sub: '', card: true },
+      { time: leave, kind: 'car', title: T.flightPlan.k24(tv(mode), to.name), sub: (mode === 'טיסה' ? T.flightPlan.k26 : T.flightPlan.k25)(hoursLabel(option?.hours ?? 2)), card: false },
+      { time: arrive, kind: 'bed', title: `${T.flightPlan.k14} · ${after.name}`, sub: T.flightPlan.k12, card: true },
+    ]
+    out.set(leg.days[0].id, { rows, startAt: arrive + 30 <= 21 * 60 ? arrive + 30 : null })
+  })
+  return out
 }

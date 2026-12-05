@@ -1,6 +1,7 @@
 import { distanceKm } from './helpers'
 import type { Stop } from './types'
 import { LANG, T } from '../i18n'
+import { englishName } from '../i18n/localizeTrip'
 
 /**
  * Places to stay around a point. Google Places (through our server, which holds the key) is the main
@@ -251,7 +252,7 @@ export function stopsCenter(stops: Stop[]) {
 /** Booking search for one place, with the dates and guests filled in */
 export function bookingFor(name: string, city: string, checkIn: string, checkOut: string, adults: number, rooms: number) {
   const u = new URL('https://www.booking.com/searchresults.html')
-  u.searchParams.set('ss', `${name}, ${city}`)
+  u.searchParams.set('ss', `${name}, ${englishName(city)}`)
   if (checkIn && checkOut) {
     u.searchParams.set('checkin', checkIn)
     u.searchParams.set('checkout', checkOut)

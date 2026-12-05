@@ -1594,6 +1594,9 @@ export const he = {
     k21: (a0: unknown) => `נחיתה ב-${a0}`,
     k22: (a0: unknown) => `מרכז ${a0}`,
     k23: (a0: unknown, a1: unknown) => `כ-${a0} דק׳ במונית${a1}`,
+    k24: (a0: unknown, a1: unknown) => `${a0} ל${a1}`,
+    k25: (a0: unknown) => `${a0}, כולל הדרך לתחנה ולמלון`,
+    k26: (a0: unknown) => `${a0}, כולל שדות התעופה והדרך`,
   },
   helpers: {
     k1: 'בטיול עכשיו',

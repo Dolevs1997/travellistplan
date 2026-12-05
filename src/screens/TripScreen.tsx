@@ -8,7 +8,7 @@ import { nearbyRestaurantsUrl } from '../data/restaurants'
 import Timeline from '../components/Timeline'
 import { DayVisit, useVisitEditor } from '../components/VisitParts'
 import FlightRows from '../components/FlightRows'
-import { flightPlan } from '../data/flightPlan'
+import { flightPlan, transferPlans } from '../data/flightPlan'
 import { briefOf } from '../data/tripEdit'
 import { visitsOnDay } from '../data/visits'
 import { DayChips, IconButton, IconTile, MODE_ICON, StopNode, cx } from '../components/ui'
@@ -393,9 +393,11 @@ function DaySchedule({
   const flights = flightPlan(trip)
   const arrive = flights.arrive?.dayId === day.id ? flights.arrive : null
   const depart = flights.depart?.dayId === day.id ? flights.depart : null
+  const move = transferPlans(trip).get(day.id)
   return (
     <div className="flex flex-col gap-2">
       {arrive && <FlightRows rows={arrive.rows} label={T.TripScreen.k3} />}
+      {move && <FlightRows rows={move.rows} label={T.AllDays.k25(day.city)} />}
       {depart && <FlightRows rows={depart.before} label={T.TripScreen.k2} />}
       {plans.filter((p) => p.leave < firstFree).map(block)}
       {(rest.stops.length > 0 || !plans.length) && (
