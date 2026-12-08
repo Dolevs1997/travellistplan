@@ -175,7 +175,8 @@ export function applyEdit(trip: Trip, d: EditDraft, dispatch: (a: Action) => voi
   const only = <T,>(m?: Record<string, T>) => (m ? Object.fromEntries(Object.entries(m).filter(([k]) => here.has(k))) : m)
   dispatch({
     type: 'setBrief',
-    brief: { ...d.brief, rentals: only(d.brief.rentals), cityTransport: only(d.brief.cityTransport), start: d.start, end: d.start ? addDays(d.start, totalNights(d.brief)) : d.brief.end },
+    // Flight times and what's booked are changed on their own screens, maybe while this draft was open
+    brief: { ...d.brief, flights: trip.brief?.flights ?? d.brief.flights, booked: trip.brief?.booked ?? d.brief.booked, flightsBooked: trip.brief?.flightsBooked ?? d.brief.flightsBooked, rentals: only(d.brief.rentals), cityTransport: only(d.brief.cityTransport), start: d.start, end: d.start ? addDays(d.start, totalNights(d.brief)) : d.brief.end },
   })
   clearEditDraft(trip.id)
 }

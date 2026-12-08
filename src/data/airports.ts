@@ -55,6 +55,9 @@ const LIST: [string, string, number, number][] = [
 
 const AIRPORTS: Airport[] = LIST.map(([code, city, lat, lng]) => ({ code, city, lat, lng }))
 
+/** A known airport code (Tel Aviv included), to tell airports from other three capital letters */
+export const isAirport = (code: string) => code === 'TLV' || AIRPORTS.some((x) => x.code === code)
+
 /** The closest listed airport, if one is within reach (about two hours' drive) */
 export function nearestAirport(p: { lat: number; lng: number }): Airport | null {
   let best: { a: Airport; km: number } | null = null

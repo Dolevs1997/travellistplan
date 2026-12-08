@@ -158,7 +158,7 @@ export default function FlightsStep({ brief, patch, end }: { brief: TripBrief; p
   )
 }
 
-function FlightCard(p: {
+export function FlightCard(p: {
   title: string
   from: string
   to: string

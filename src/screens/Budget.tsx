@@ -356,7 +356,7 @@ function ExpenseRow({ e, trip, m, divider, onOpen }: { e: Expense; trip: Trip; m
   const day = trip.days.find((d) => d.stops.some((s) => s.id === e.stopId))
   const stopN = day ? day.stops.findIndex((s) => s.id === e.stopId) + 1 : 0
   const fresh = Date.now() - e.createdAt < 10 * 60_000
-  const meta = [e.time, `${cat}${(e.qty ?? 1) > 1 ? ` ×${e.qty}` : ''}`, stopN ? T.Budget.k27(stopN) : undefined].filter(Boolean).join(' · ')
+  const meta = [e.time, `${cat}${(e.qty ?? 1) > 1 ? ` ×${e.qty}` : ''}`, stopN ? T.Budget.k27(stopN) : undefined, e.ref ? `#${e.ref}` : undefined].filter(Boolean).join(' · ')
   return (
     <li className={cx(divider && 'border-b border-border')}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 py-3 text-start">
