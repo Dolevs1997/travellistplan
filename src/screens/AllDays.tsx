@@ -221,7 +221,7 @@ export default function AllDays() {
               {(arrive || depart || move) && (
                 <div className="pt-2">
                   {move && <FlightRows rows={move.rows} label={T.AllDays.k25(day.city)} />}
-                  {arrive && <FlightRows rows={arrive.rows} label={T.AllDays.k11} />}
+                  {arrive && <FlightRows rows={arrive.rows} label={T.AllDays.k11} edit={href('/flights')} />}
                   {depart && <FlightRows rows={depart.before} label={T.AllDays.k10} />}
                 </div>
               )}
@@ -264,7 +264,7 @@ export default function AllDays() {
                 </ol>
               )}
 
-              {depart && depart.after.length > 0 && <FlightRows rows={depart.after} label={T.AllDays.k7} />}
+              {depart && depart.after.length > 0 && <FlightRows rows={depart.after} label={T.AllDays.k7} edit={href('/flights')} />}
               {!hasVisit && (
                 <div className="mt-2 flex flex-col gap-1.5">
                   {!empty && slot && (

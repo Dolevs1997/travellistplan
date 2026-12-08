@@ -85,7 +85,7 @@ interface DayFill {
   dinner: boolean
 }
 
-function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>, spots: { lat: number; lng: number }[], names: Set<string>) {
+function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>, spots: { lat: number; lng: number; kind?: string }[], names: Set<string>) {
   const out: { c: Cand; start: number; minutes: number }[] = []
   let t = o.start
   let cur = o.from
@@ -95,7 +95,8 @@ function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>, sp
     let best: { c: Cand; v: number } | null = null
     for (const c of list) {
       if (used.has(c.id) || names.has(nameKey(c.place.name))) continue
-      if (spots.some((s) => distanceKm(s, c.place) < 0.15)) continue
+      // Parks are big: the same park can come under two names far apart
+      if (spots.some((s) => distanceKm(s, c.place) < (c.place.kind === 'nature' || s.kind === 'nature' ? 0.8 : 0.15))) continue
       const km = distanceKm(cur, c.place)
       if (km > maxKm) continue
       // Closed then (a museum on its day off, a restaurant between lunch and dinner)
@@ -151,24 +152,42 @@ export interface BuildResult {
   found: boolean
 }
 
-export async function autoBuild(trip: Trip, onLeg: (done: number, total: number) => void): Promise<BuildResult> {
+/**
+ * Builds every day, or with `only` just those days (after the flight times changed): the other days keep
+ * their places, and none of them is picked again.
+ */
+export async function autoBuild(trip: Trip, onLeg: (done: number, total: number) => void, only?: string[]): Promise<BuildResult> {
   const brief = trip.brief!
   const legs = tripLegs(trip)
-  const sightCats = [...new Set<ExploreCat>(['top', ...brief.interests.flatMap((i) => SIGHTS_BY_INTEREST[i] ?? [])])]
+  const wanted = (legIndex: number) => !only || legs[legIndex].days.some((d) => only.includes(d.id))
+  // The traveller's interests first, then the rest, so a long stay doesn't run out of places
+  const sightCats = [...new Set<ExploreCat>(['top', ...brief.interests.flatMap((i) => SIGHTS_BY_INTEREST[i] ?? []), 'sights', 'museums', 'views', 'markets', 'nature'])]
   const foodCat: ExploreCat = brief.kosher ? 'kosher' : 'food'
 
   // Recommendations for each city, around what's booked or the city centre
   const pools: { sights: Cand[]; food: Cand[] }[] = []
   const stays: BuildResult['stays'] = []
   for (const [i, leg] of legs.entries()) {
+    if (!wanted(i)) {
+      pools.push({ sights: [], food: [] })
+      stays.push(brief.stays?.[i] ?? null)
+      continue
+    }
     const booked = trip.lodgings?.find((l) => l.checkIn === leg.days[0].date && l.lat != null)
     const center = booked ? { lat: booked.lat!, lng: booked.lng! } : { lat: leg.destination.lat, lng: leg.destination.lng }
     const area = { center, radius: booked ? 4000 : 5000 }
-    const load = (cat: ExploreCat) => explore({ cat }, area).then((places) => ({ cat, places }), () => ({ cat, places: [] as ExplorePlace[] }))
-    const [sightLists, foodList] = await Promise.all([Promise.all(sightCats.map(load)), load(foodCat)])
-    const sights = candidates(sightLists, false)
-    pools.push({ sights, food: candidates([foodList], true) })
-    stays.push(booked ? null : areaOf(sights))
+    // A wider circle too: each search returns at most 20 places
+    const wide = { center, radius: 12000 }
+    const load = (cat: ExploreCat, where = area) => explore({ cat }, where).then((places) => ({ cat, places }), () => ({ cat, places: [] as ExplorePlace[] }))
+    const near = { center, radius: 1800 }
+    const [sightLists, wideLists, foodLists] = await Promise.all([
+      Promise.all(sightCats.map((c) => load(c))),
+      Promise.all((['top', 'sights'] as ExploreCat[]).map((c) => load(c, wide))),
+      Promise.all([load(foodCat), load(foodCat, near), load(foodCat, { center, radius: 3000 })]),
+    ])
+    const sights = candidates([...sightLists, ...wideLists], false)
+    pools.push({ sights, food: candidates(foodLists, true) })
+    stays.push(only ? (brief.stays?.[i] ?? null) : booked ? null : areaOf(sights))
     onLeg(i + 1, legs.length)
   }
   const found = exploreAvailable() && pools.some((p) => p.sights.length > 0)
@@ -176,7 +195,7 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
 
   // A hotel or apartment in each city that isn't booked, near the recommended area; the days are built around it
   let staySuggestions: BuildResult['staySuggestions']
-  if (brief.lodgingMode === 'suggest') {
+  if (brief.lodgingMode === 'suggest' && !only) {
     staySuggestions = await Promise.all(stays.map((area) => (area ? suggestStay(brief, area) : Promise.resolve(null))))
     staySuggestions.forEach((s, i) => {
       if (s?.name) stays[i] = { lat: s.lat, lng: s.lng, label: s.name }
@@ -191,11 +210,21 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
   const names = new Set<string>()
   const days: BuiltDay[] = []
   const pace = brief.pace
+  // Rebuilding some days: what the other days already have isn't picked again
+  const kept = only ? trip.days.filter((d) => !only.includes(d.id)).flatMap((d) => d.stops) : []
+  for (const s of kept) {
+    if (s.info?.ref) used.add(s.info.ref)
+    names.add(nameKey(s.name))
+  }
   legs.forEach((leg, legIndex) => {
+    if (!wanted(legIndex)) return
     const stay = stayOf(withStays, legIndex)!
     // Places already in this city's days, so the same spot isn't visited twice under another name
-    const spots: { lat: number; lng: number }[] = []
+    const spots: { lat: number; lng: number; kind?: string }[] = leg.days
+      .filter((d) => only && !only.includes(d.id))
+      .flatMap((d) => d.stops.filter((s) => s.kind !== 'food').map((s) => ({ lat: s.lat, lng: s.lng, kind: s.kind })))
     leg.days.forEach((day) => {
+      if (only && !only.includes(day.id)) return
       const dayIndex = trip.days.indexOf(day)
       if (visitsOnDay(brief, dayIndex).length) return
       let start: number = DAY_START[pace]

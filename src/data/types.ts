@@ -120,6 +120,10 @@ export interface Expense {
   prepaid?: boolean
   /** A small photo of the receipt (JPEG data URL) */
   receipt?: string
+  /** The row of the to-book list it pays for: 'flights', 'stay-<leg>', 'move-<leg>', 'car-<destination id>' */
+  bookingKey?: string
+  /** Booking or confirmation number */
+  ref?: string
   createdAt: number
 }
 
@@ -244,7 +248,7 @@ export interface TripBrief {
   stayType?: 'hotel' | 'apartment' | 'any'
   /** The suggested place in each city, by leg (not booked yet) */
   staySuggestions?: (StaySuggestion | null)[]
-  /** What's marked as booked on the to-book list: 'flights', 'move-<leg>' */
+  /** What's marked as booked on the to-book list: 'flights', 'move-<leg>', 'car-<destination id>' */
   booked?: Record<string, boolean>
   /** Booked places by leg, entered before building (turned into the trip's lodging) */
   bookedStays?: ({ name: string; address?: string; lat: number; lng: number } | null)[]

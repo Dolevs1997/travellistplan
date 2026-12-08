@@ -23,6 +23,7 @@ import AutoBuild from './screens/AutoBuild'
 import Lodging from './screens/Lodging'
 import City from './screens/City'
 import Overview from './screens/Overview'
+import EditFlights from './screens/EditFlights'
 
 export default function App() {
   const route = useRoute()
@@ -50,6 +51,8 @@ export default function App() {
       return tripScreen(<EditTrip key={state.trip.id} />)
     case 'transfer':
       return tripScreen(<Transfer key={param} index={Number(param) || 0} />)
+    case 'flights':
+      return tripScreen(<EditFlights key={state.trip.id} />)
     case 'rental':
       return tripScreen(<CarRental key={param} destId={param ?? ''} />)
     case 'overview':

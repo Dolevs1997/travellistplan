@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { BedDouble, Car, ChevronLeft, Clock, GripVertical, MapPin, Minus, Plus, RefreshCw, Route, TrainFront, Trash2 } from 'lucide-react'
+import { BedDouble, Car, ChevronLeft, Clock, GripVertical, MapPin, Minus, Plane, Plus, RefreshCw, Route, TrainFront, Trash2 } from 'lucide-react'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -156,6 +156,21 @@ export default function EditTrip() {
             <RoundStepper value={b.children.length} min={0} max={8} label={T.EditTrip.k35} onChange={(n) => patchBrief({ children: Array.from({ length: n }, (_, i) => b.children[i] ?? 7) })} />
           </div>
         </section>
+      )}
+
+      {trip.brief && (
+        <a href={href('/flights')} className={cx(box, 'flex min-h-16 items-center gap-3 px-3.5 py-2')}>
+          <Plane size={18} className="shrink-0 text-accent" aria-hidden="true" />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-xs text-muted">{T.EditFlights.k22}</span>
+            <span className="truncate text-[15px] font-semibold">
+              {trip.brief.flights?.known
+                ? T.EditFlights.k23([trip.brief.flights.arriveNo, trip.brief.flights.arrive].filter(Boolean).join(' '), [trip.brief.flights.departNo, trip.brief.flights.depart].filter(Boolean).join(' '))
+                : T.EditFlights.k24}
+            </span>
+          </span>
+          <span className="shrink-0 text-[13px] font-semibold text-accent">{T.EditFlights.k25}</span>
+        </a>
       )}
 
       <section className="flex flex-col gap-2">
