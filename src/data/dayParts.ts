@@ -147,6 +147,18 @@ export function retimeStop(day: Day, stopId: string, start: number, minutes: num
   return { ...none, stops: relink([...before, placed, ...timed], was), moved, overlaps, stuck }
 }
 
+/** Opening ranges in minutes from "9:00 – 17:00" or "9 AM – 5 PM" (a range past midnight ends after 24:00) */
+function openRanges(hours: string) {
+  const at = (h: string, m: string | undefined, ap: string | undefined) => (ap ? (Number(h) % 12) + (/p/i.test(ap) ? 12 : 0) : Number(h)) * 60 + Number(m ?? 0)
+  return [...hours.matchAll(/(\d{1,2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?\s*[–—-]\s*(\d{1,2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?/g)].map((m) => {
+    // "9:00 – 5:00 PM": the first time takes the second's AM/PM only when that keeps it before the second
+    const toAp = m[6]
+    const from = at(m[1], m[2], m[3] ?? (toAp && Number(m[1]) % 12 <= Number(m[4]) % 12 ? toAp : undefined))
+    const to = at(m[4], m[5], toAp)
+    return [from, to <= from ? to + 24 * 60 : to]
+  })
+}
+
 /**
  * Whether a place is open for the whole time, from that day's hours: "10:00–19:00", "9:00 AM – 5:00 PM",
  * several ranges, "Closed" or "Open 24 hours". Undefined when unknown.
@@ -155,16 +167,15 @@ export function openDuring(hours: string | undefined, start: number, end: number
   if (!hours) return undefined
   if (/closed|סגור/i.test(hours)) return false
   if (/24/.test(hours) && !/\d:\d/.test(hours)) return true
-  const at = (h: string, m: string | undefined, ap: string | undefined) => (ap ? (Number(h) % 12) + (/p/i.test(ap) ? 12 : 0) : Number(h)) * 60 + Number(m ?? 0)
-  const ranges = [...hours.matchAll(/(\d{1,2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?\s*[–—-]\s*(\d{1,2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?/g)].map((m) => {
-    // "9:00 – 5:00 PM": the first time takes the second's AM/PM only when that keeps it before the second
-    const toAp = m[6]
-    const from = at(m[1], m[2], m[3] ?? (toAp && Number(m[1]) % 12 <= Number(m[4]) % 12 ? toAp : undefined))
-    const to = at(m[4], m[5], toAp)
-    return [from, to <= from ? to + 24 * 60 : to]
-  })
+  const ranges = openRanges(hours)
   if (!ranges.length) return undefined
   return ranges.some(([from, to]) => start >= from && end <= to)
+}
+
+/** When the place closes, in minutes, if it is open at `start`; undefined when unknown or open all day */
+export function closesAt(hours: string | undefined, start: number) {
+  if (!hours || /closed|סגור/i.test(hours)) return undefined
+  return openRanges(hours).find(([from, to]) => start >= from && start < to)?.[1]
 }
 
 /** Coordinates from a pasted Google Maps link, or typed as "41.14, 9.53" */

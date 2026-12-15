@@ -260,6 +260,14 @@ export const Timeline: Dict['Timeline'] = {
   k13: 'The day is free – add a stop',
   k14: "Today's stops – drag to reorder",
   k15: 'To move a stop: Space to pick it up, arrows to move, Space again to drop it.',
+  k16: 'Morning',
+  k17: 'Midday',
+  k18: 'Afternoon',
+  k19: 'Evening',
+  k20: (a0) => `About ${a0}`,
+  k21: (a0) => `Entry at ${a0} · ticket`,
+  k22: (a0) => `Closes at ${a0}`,
+  k23: 'Show exact times',
 }
 
 export const Transfer: Dict['Transfer'] = {

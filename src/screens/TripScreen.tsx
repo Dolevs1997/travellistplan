@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Drawer } from 'vaul'
-import { ArrowRight, CalendarRange, ClipboardList, Footprints, ListPlus, LocateFixed, Map as MapIcon, Navigation, Plus, Share2, UtensilsCrossed } from 'lucide-react'
+import { ArrowRight, CalendarRange, Clock, ClipboardList, Footprints, ListPlus, LocateFixed, Map as MapIcon, Navigation, Plus, Share2, UtensilsCrossed } from 'lucide-react'
 import TripMap from '../components/TripMap'
 import DayMeals from '../components/DayMeals'
 import { useRemoveWithUndo } from '../components/UndoRemove'
@@ -18,6 +18,7 @@ import { directionsUrl, hasLocation, durationLabel, formatDayLong, freeSlot, isP
 import type { Day, Trip } from '../data/types'
 import { href, navigate } from '../router'
 import { DIR, T } from '../i18n'
+import { setExactTimes, useExactTimes } from '../data/timePref'
 
 const PEEK = '356px'
 const PEEK_PX = 356
@@ -396,6 +397,7 @@ function DaySchedule({
   const move = transferPlans(trip).get(day.id)
   return (
     <div className="flex flex-col gap-2">
+      <ExactTimesSwitch />
       {arrive && <FlightRows rows={arrive.rows} label={T.TripScreen.k3} />}
       {move && <FlightRows rows={move.rows} label={T.AllDays.k25(day.city)} />}
       {depart && <FlightRows rows={depart.before} label={T.TripScreen.k2} />}
@@ -415,5 +417,27 @@ function DaySchedule({
       {depart && <FlightRows rows={depart.after} label={T.TripScreen.k1} />}
       {editor.sheet}
     </div>
+  )
+}
+
+/** Exact start and end times for every stop, or (the default) part of the day and how long */
+function ExactTimesSwitch() {
+  const exact = useExactTimes()
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={exact}
+      onClick={() => setExactTimes(!exact)}
+      className="flex h-11 items-center justify-between gap-3 rounded-[14px] border border-border bg-surface px-3 text-sm font-medium"
+    >
+      <span className="flex items-center gap-2">
+        <Clock size={17} className="text-muted" aria-hidden="true" />
+        {T.Timeline.k23}
+      </span>
+      <span className={cx('relative h-[26px] w-11 shrink-0 rounded-full transition-colors', exact ? 'bg-accent' : 'bg-border-strong')}>
+        <span className={cx('absolute top-[3px] size-5 rounded-full bg-white shadow transition-[inset-inline-start]', exact ? 'start-[21px]' : 'start-[3px]')} />
+      </span>
+    </button>
   )
 }
