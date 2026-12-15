@@ -1,24 +1,34 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
-import { ArrowRight, Check, Images, Lightbulb, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Images, Lightbulb, Sparkles } from 'lucide-react'
 import { LinkButton, Review, Stars } from './PlaceParts'
 import { cx } from './ui'
 import type { RestaurantDetails } from '../data/eat'
 import { ticketLinks, type Photo } from '../data/placeFull'
 import { FACT_LABEL } from '../data/placeLabels'
 import type { PlaceDetails } from '../data/places'
-import { T } from '../i18n'
+import { DIR, T } from '../i18n'
 
 /* The parts of a place's page shared by a trip stop's page and any place's page (from the map) */
 
 /** A swipeable photo strip with a counter, the photo's credit, thumbnails and a back button */
 export function PlaceGallery({ photos, name, onBack, fallback }: { photos: Photo[]; name: string; onBack: () => void; fallback: ReactNode }) {
   const [photo, setPhoto] = useState(0)
+  // The photo being slid to by a button, key or drag; the scroll on the way there doesn't change the counter
+  const going = useRef<number | null>(null)
   const strip = useRef<HTMLDivElement>(null)
   const current = photos[photo]
   const show = (i: number) => {
-    strip.current?.scrollTo({ left: -i * strip.current.clientWidth, behavior: 'smooth' }) // RTL scrolls negative
-    setPhoto(i)
+    const to = Math.max(0, Math.min(photos.length - 1, i))
+    going.current = to
+    strip.current?.scrollTo({ left: (DIR === 'rtl' ? -1 : 1) * to * strip.current.clientWidth, behavior: 'smooth' }) // RTL scrolls negative
+    setPhoto(to)
   }
+  // A mouse can't swipe: dragging the photo sideways moves to the next or previous one
+  const drag = useRef<number | null>(null)
+  const forward = DIR === 'rtl' ? 1 : -1
+  const Prev = DIR === 'rtl' ? ChevronRight : ChevronLeft
+  const Next = DIR === 'rtl' ? ChevronLeft : ChevronRight
+  const arrow = 'absolute top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-text shadow disabled:opacity-0'
   return (
     <>
       <div className="relative h-[280px] shrink-0 bg-raised">
@@ -27,14 +37,35 @@ export function PlaceGallery({ photos, name, onBack, fallback }: { photos: Photo
             ref={strip}
             role="region"
             aria-label={T.PlaceInfo.k23(name)}
-            className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto"
+            tabIndex={0}
+            className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+              e.preventDefault()
+              show(photo + ((e.key === 'ArrowLeft') === (DIR === 'rtl') ? 1 : -1))
+            }}
+            onPointerDown={(e) => {
+              going.current = null
+              if (e.pointerType === 'mouse') drag.current = e.clientX
+            }}
+            onPointerUp={(e) => {
+              if (drag.current === null) return
+              const dx = e.clientX - drag.current
+              drag.current = null
+              if (Math.abs(dx) > 40) show(photo + (Math.sign(dx) === forward ? 1 : -1))
+            }}
+            onPointerLeave={() => (drag.current = null)}
             onScroll={(e) => {
               const i = Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth)
+              if (going.current !== null) {
+                if (Math.abs(Math.abs(e.currentTarget.scrollLeft) - going.current * e.currentTarget.clientWidth) < 2) going.current = null
+                return
+              }
               if (i !== photo) setPhoto(i)
             }}
           >
             {photos.map((p, i) => (
-              <img key={p.src} src={p.src} alt={T.PlaceInfo.k22(name, i + 1)} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full shrink-0 snap-center object-cover" />
+              <img key={p.src} src={p.src} alt={T.PlaceInfo.k22(name, i + 1)} loading={i < 2 ? 'eager' : 'lazy'} draggable={false} className="h-full w-full shrink-0 snap-center object-cover select-none" />
             ))}
           </div>
         ) : (
@@ -43,6 +74,16 @@ export function PlaceGallery({ photos, name, onBack, fallback }: { photos: Photo
         <button type="button" aria-label={T.PlaceInfo.k21} onClick={onBack} className="absolute top-3.5 start-3.5 z-10 flex size-[42px] items-center justify-center rounded-full bg-surface/94 text-text shadow">
           <ArrowRight size={20} aria-hidden="true" />
         </button>
+        {photos.length > 1 && (
+          <>
+            <button type="button" aria-label={T.PlaceInfo.k24} disabled={photo === 0} onClick={() => show(photo - 1)} className={cx(arrow, 'start-3')}>
+              <Prev size={20} aria-hidden="true" />
+            </button>
+            <button type="button" aria-label={T.PlaceInfo.k25} disabled={photo === photos.length - 1} onClick={() => show(photo + 1)} className={cx(arrow, 'end-3')}>
+              <Next size={20} aria-hidden="true" />
+            </button>
+          </>
+        )}
         {photos.length > 1 && (
           <span className="absolute bottom-3 end-3 flex h-[26px] items-center gap-1.5 rounded-full bg-black/65 px-2.5 text-xs text-white">
             <Images size={13} aria-hidden="true" />

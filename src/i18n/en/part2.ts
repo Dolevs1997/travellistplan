@@ -456,6 +456,8 @@ export const PlaceInfo: Dict['PlaceInfo'] = {
   k21: 'Back',
   k22: (a0, a1) => `${a0} – photo ${a1}`,
   k23: (a0) => `Photos of ${a0}`,
+  k24: 'Previous photo',
+  k25: 'Next photo',
 }
 
 export const PlaceParts: Dict['PlaceParts'] = {
