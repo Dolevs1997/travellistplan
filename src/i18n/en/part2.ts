@@ -89,6 +89,11 @@ export const FlightsStep: Dict['FlightsStep'] = {
   k35: 'Hotel',
   k36: 'Apartment',
   k37: 'Either',
+  k38: 'Hour',
+  k39: 'Minutes',
+  k40: (a0: unknown) => `Save · ${a0}`,
+  k41: 'Close',
+  k42: (a0: unknown, a1: unknown) => `${a0}: ${a1}. Tap to change`,
 }
 
 export const Home: Dict['Home'] = {

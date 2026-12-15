@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Car, Check, ExternalLink, MapPin, Plane } from 'lucide-react'
+import { Car, Check, Clock, ExternalLink, MapPin, Plane } from 'lucide-react'
 import { airportMinutes, nearestAirport } from '../data/airports'
 import { DEFAULT_FLIGHTS } from '../data/flightPlan'
 import { flightLinks } from '../data/bookingLinks'
 import { TIER_LABEL } from '../data/brief'
-import { fromMin, parseClock, shortDate } from '../data/helpers'
+import { shortDate } from '../data/helpers'
 import { newSession, searchAvailable, spotOf, suggest, type Suggestion } from '../data/placeSearch'
 import type { Destination, TripBrief, TripFlights } from '../data/types'
 import PasteFlights, { flightsFrom } from './PasteFlights'
 import { cx } from './ui'
+import ClockSheet from './ClockSheet'
 import { markFlightSearch } from '../data/flightReturn'
 import { ARROW, LOCALE, T } from '../i18n'
 
@@ -215,26 +216,31 @@ export function FlightCard(p: {
 }
 
 function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const [draft, setDraft] = useState(value)
-  useEffect(() => setDraft(value), [value])
+  const [open, setOpen] = useState(false)
   return (
-    <label className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
+    <div className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
       {label}
-      <input
-        dir="ltr"
-        inputMode="numeric"
-        autoComplete="off"
-        value={draft}
-        onChange={(e) => {
-          setDraft(e.target.value)
-          const at = parseClock(e.target.value)
-          if (at !== null) onChange(fromMin(at))
-        }}
-        onFocus={(e) => e.target.select()}
-        onBlur={() => setDraft(value)}
-        className="h-[46px] rounded-[13px] border-2 border-accent bg-surface text-center text-lg font-bold text-text outline-none"
-      />
-    </label>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={T.FlightsStep.k42(label, value)}
+        className="flex h-[46px] items-center justify-center gap-1.5 rounded-[13px] border-2 border-accent bg-surface text-lg font-bold text-text tabular-nums"
+      >
+        <Clock size={16} className="text-accent" aria-hidden="true" />
+        <bdi dir="ltr">{value}</bdi>
+      </button>
+      {open && (
+        <ClockSheet
+          title={label}
+          value={value}
+          onClose={() => setOpen(false)}
+          onSave={(v) => {
+            onChange(v)
+            setOpen(false)
+          }}
+        />
+      )}
+    </div>
   )
 }
 
