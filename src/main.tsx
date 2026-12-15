@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './index.css'
 import App from './App.tsx'
 import EnglishPlaceNames from './components/EnglishPlaceNames.tsx'
+import FlightSearchReturn from './components/FlightSearchReturn.tsx'
 import { TripProvider } from './state/TripStore.tsx'
 import { APP_TITLE, DIR, LANG } from './i18n'
 
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')!).render(
     <TripProvider>
       <EnglishPlaceNames />
       <App />
+      <FlightSearchReturn />
     </TripProvider>
   </StrictMode>,
 )

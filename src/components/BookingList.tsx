@@ -13,6 +13,7 @@ import { T, tv } from '../i18n'
 import { href } from '../router'
 import { useTrip } from '../state/TripStore'
 import BookedSheet, { type BookedInput } from './BookedSheet'
+import { markFlightSearch } from '../data/flightReturn'
 import { cx } from './ui'
 
 type Category = 'flights' | 'stay' | 'transport'
@@ -315,7 +316,7 @@ function BookRow({ row: r, m, onBook, onUnmark }: { row: Row; m: (eur: number) =
           </span>
           {r.stay && <span className="text-xs text-muted">{T.BookingList.k8(m(r.stay.nightly / ILS_PER_EUR))}</span>}
           {r.link && !r.link.button && !r.stay && !r.done && (
-            <a href={r.link.url} {...linkProps} className="flex w-fit items-center gap-1 text-xs font-semibold text-accent">
+            <a href={r.link.url} {...linkProps} onClick={r.key === 'flights' ? markFlightSearch : undefined} className="flex w-fit items-center gap-1 text-xs font-semibold text-accent">
               {r.link.label}
               {ext && <ExternalLink size={12} aria-hidden="true" />}
             </a>

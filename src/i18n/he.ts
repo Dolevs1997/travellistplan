@@ -1965,6 +1965,10 @@ export const he = {
     k23: (a0: unknown, a1: unknown) => `נחיתה ${a0} · המראה ${a1}`,
     k24: 'שעות משוערות · כדאי לעדכן',
     k25: 'עריכה',
+    k26: 'חזרתם מחיפוש הטיסות?',
+    k27: 'אם הזמנתם, הדביקו את אישור ההזמנה והשעות יתעדכנו לבד.',
+    k28: 'הדבקת האישור',
+    k29: 'עוד לא',
   },
   /** Values saved in trips in Hebrew; the English file names them */
   values: {

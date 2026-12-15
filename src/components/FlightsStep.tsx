@@ -7,7 +7,9 @@ import { TIER_LABEL } from '../data/brief'
 import { fromMin, parseClock, shortDate } from '../data/helpers'
 import { newSession, searchAvailable, spotOf, suggest, type Suggestion } from '../data/placeSearch'
 import type { Destination, TripBrief, TripFlights } from '../data/types'
+import PasteFlights, { flightsFrom } from './PasteFlights'
 import { cx } from './ui'
+import { markFlightSearch } from '../data/flightReturn'
 import { ARROW, LOCALE, T } from '../i18n'
 
 type Booked = NonNullable<TripBrief['bookedStays']>[number]
@@ -46,7 +48,7 @@ export default function FlightsStep({ brief, patch, end }: { brief: TripBrief; p
                 ['Skyscanner', search.skyscanner],
               ] as const
             ).map(([label, url]) => (
-              <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-accent bg-surface text-[13px] font-bold text-accent">
+              <a key={label} href={url} target="_blank" rel="noopener noreferrer" onClick={markFlightSearch} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-accent bg-surface text-[13px] font-bold text-accent">
                 {label}
                 <ExternalLink size={14} aria-hidden="true" />
               </a>
@@ -54,6 +56,8 @@ export default function FlightsStep({ brief, patch, end }: { brief: TripBrief; p
           </span>
         </section>
       )}
+
+      <PasteFlights first={first} last={last} onParsed={(p) => patch({ flights: flightsFrom(p, f) })} />
 
       <FlightCard
         title={T.FlightsStep.k26}
