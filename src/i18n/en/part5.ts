@@ -197,6 +197,9 @@ export const flightPlan: Dict['flightPlan'] = {
   k24: (a0, a1) => `${a0} to ${a1}`,
   k25: (a0) => `${a0}, including getting to the station and the hotel`,
   k26: (a0) => `${a0}, including airports and getting there`,
+  k27: (a0) => `Tomorrow · flight home at ${a0}`,
+  k28: (a0, a1) => `Leave the hotel at ${a0} · ${a1} min to the airport`,
+  k29: 'Last day · flying tomorrow morning',
 }
 
 export const helpers: Dict['helpers'] = {

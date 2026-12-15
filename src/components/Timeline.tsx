@@ -15,7 +15,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Info, Navigation, Plus, Trash2 } from "lucide-react";
+import { Clock, GripVertical, Info, Navigation, Plus, Ticket, Trash2 } from "lucide-react";
 import type { Day, Stop, StopStatus, Trip } from "../data/types";
 import {
   directionsUrl,
@@ -24,9 +24,16 @@ import {
   isPastDay,
   slotPartLabel,
   stopStatus,
+  durationLabel,
+  fromMin,
+  stopDuration,
   timeRange,
+  toMin,
   transitLabel,
 } from "../data/helpers";
+import { closesAt } from "../data/dayParts";
+import { hoursOn } from "../data/explore";
+import { useExactTimes } from "../data/timePref";
 import { href } from "../router";
 import { cx, IconTile, MODE_ICON, StopNode, Tag } from "./ui";
 import { usePlacePhoto } from "../data/cityPhoto";
@@ -44,6 +51,18 @@ interface Props {
   noSlot?: boolean;
 }
 
+/** Morning, midday, afternoon or evening, by when a stop starts */
+const partOfDay = (start: string) => {
+  const m = toMin(start);
+  if (m < 12 * 60) return T.Timeline.k16;
+  if (m < 15 * 60) return T.Timeline.k17;
+  if (m < 18 * 60) return T.Timeline.k18;
+  return T.Timeline.k19;
+};
+
+/** Closing within this long after a stop ends is worth showing next to it */
+const CLOSE_SOON = 90;
+
 export default function Timeline({
   trip,
   day,
@@ -60,6 +79,7 @@ export default function Timeline({
     }),
   );
   const ids = day.stops.map((s) => s.id);
+  const exact = useExactTimes();
   const slot = noSlot || isPastDay(trip, day.id) ? null : freeSlot(day);
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -85,7 +105,16 @@ export default function Timeline({
             aria-label={T.Timeline.k14}
             className="flex flex-col"
           >
-            {day.stops.map((s, i) => (
+            {day.stops.map((s, i) => [
+              i === 0 || partOfDay(s.start) !== partOfDay(day.stops[i - 1].start) ? (
+                <li
+                  key={`part-${s.id}`}
+                  aria-hidden="true"
+                  className={cx("ps-11 pb-1.5 text-xs font-bold text-muted", i > 0 && "pt-0.5")}
+                >
+                  {partOfDay(s.start)}
+                </li>
+              ) : null,
               <SortableStop
                 key={s.id}
                 stop={s}
@@ -99,10 +128,12 @@ export default function Timeline({
                 isLast={i === day.stops.length - 1}
                 trailingSlot={!!slot}
                 selected={s.id === selectedStopId}
+                exact={exact}
+                closes={closesAt(hoursOn(s.info?.hoursText, day.date), toMin(s.start))}
                 onSelect={() => onSelect(s.id)}
                 onRemove={() => onRemove(s.id)}
-              />
-            ))}
+              />,
+            ])}
           </ol>
         </SortableContext>
       </DndContext>
@@ -138,6 +169,8 @@ function SortableStop({
   isLast,
   trailingSlot,
   selected,
+  exact,
+  closes,
   onSelect,
   onRemove,
 }: {
@@ -148,6 +181,9 @@ function SortableStop({
   isLast: boolean;
   trailingSlot: boolean;
   selected: boolean;
+  exact: boolean;
+  /** When the place closes that day (minutes), if known */
+  closes?: number;
   onSelect: () => void;
   onRemove: () => void;
 }) {
@@ -163,6 +199,7 @@ function SortableStop({
     id: stop.id,
   });
   const ref = useRef<HTMLLIElement | null>(null);
+  const closingSoon = closes !== undefined && closes - toMin(stop.end) <= CLOSE_SOON;
 
   useEffect(() => {
     if (selected)
@@ -246,14 +283,31 @@ function SortableStop({
                 )}
               </span>
               <span className="text-[13px] text-muted">
-                {timeRange(stop.start, stop.end)}
+                {exact
+                  ? timeRange(stop.start, stop.end)
+                  : T.Timeline.k20(durationLabel(stopDuration(stop)))}
               </span>
-              {(stop.heritage || stop.needsBooking) && (
+              {(stop.heritage || stop.needsBooking || closingSoon) && (
                 <span className="flex flex-wrap gap-1.5">
                   {stop.heritage && <Tag tone="accent">{T.Timeline.k9}</Tag>}
-                  {stop.needsBooking && (
-                    <Tag tone={stop.booked ? "muted" : "orange"}>
-                      {stop.booked ? T.Timeline.k8 : T.Timeline.k7}
+                  {stop.needsBooking && !stop.booked && (
+                    <Tag tone="orange">{T.Timeline.k7}</Tag>
+                  )}
+                  {/* A booked ticket fixes the time: always shown */}
+                  {stop.booked && (
+                    <Tag tone="accent">
+                      <span className="flex items-center gap-1">
+                        <Ticket size={12} aria-hidden="true" />
+                        {T.Timeline.k21(`\u2066${stop.start}\u2069`)}
+                      </span>
+                    </Tag>
+                  )}
+                  {closingSoon && closes !== undefined && (
+                    <Tag tone="orange">
+                      <span className="flex items-center gap-1">
+                        <Clock size={12} aria-hidden="true" />
+                        {T.Timeline.k22(`\u2066${fromMin(closes % (24 * 60))}\u2069`)}
+                      </span>
                     </Tag>
                   )}
                 </span>

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, CalendarPlus, Plus, Sparkles, X } from 'lucide-react'
-import FlightRows from '../components/FlightRows'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, CalendarPlus, Plus, Scale, Sparkles, X } from 'lucide-react'
+import FlightRows, { FlightTomorrow } from '../components/FlightRows'
 import BookingList from '../components/BookingList'
+import BalanceSheet from '../components/BalanceSheet'
+import { planBalance } from '../data/balance'
 import RoutePicker from '../components/RoutePicker'
 import StopTimeSheet from '../components/StopTimeSheet'
 import { useRemoveWithUndo } from '../components/UndoRemove'
 import { PARTS, nextInPart } from '../data/dayParts'
-import { flightPlan, transferPlans } from '../data/flightPlan'
+import { flightPlan, hiddenFlightDay, transferPlans } from '../data/flightPlan'
 import { DayVisit, useVisitEditor } from '../components/VisitParts'
 import { IconButton, cx } from '../components/ui'
 import { durationLabel, freeSlot, shortDate, slotPartLabel, stopDuration, tripLegs } from '../data/helpers'
@@ -47,9 +49,25 @@ export default function AllDays() {
   const { remove, toast } = useRemoveWithUndo()
   const [timing, setTiming] = useState<{ dayId: string; stopId: string } | null>(null)
   const [picker, setPicker] = useState<{ dayId: string; tab: 'rec' | 'manual' } | null>(null)
+  // Spreading places from busy days to quiet ones, and the days as they were, to undo it
+  const balance = useMemo(() => planBalance(trip), [trip])
+  const [balancing, setBalancing] = useState(false)
+  const [undoBalance, setUndoBalance] = useState<{ dayId: string; stops: Stop[] }[] | null>(null)
+  useEffect(() => {
+    if (!undoBalance) return
+    const timer = window.setTimeout(() => setUndoBalance(null), 10000)
+    return () => window.clearTimeout(timer)
+  }, [undoBalance])
+  const applyBalance = () => {
+    setUndoBalance(balance.changed.map((c) => ({ dayId: c.dayId, stops: trip.days.find((d) => d.id === c.dayId)!.stops })))
+    for (const c of balance.changed) dispatch({ type: 'setDayStops', dayId: c.dayId, stops: c.stops })
+    setBalancing(false)
+  }
   const closeTiming = useCallback(() => setTiming(null), [])
   const closePicker = useCallback(() => setPicker(null), [])
   const flights = flightPlan(trip)
+  // An early flight's empty day: its flight ends the day before instead
+  const hidden = hiddenFlightDay(trip, flights)
   const moves = transferPlans(trip)
   const sections = useRef(new Map<string, HTMLElement>())
   const stopsCount = trip.days.reduce((n, d) => n + d.stops.length, 0)
@@ -160,7 +178,7 @@ export default function AllDays() {
           </button>
         </div>
         <div role="group" aria-label={T.AllDays.k17} className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
-          {trip.days.map((d, i) => (
+          {trip.days.map((d, i) => d.id !== hidden && (
             <button
               key={d.id}
               type="button"
@@ -181,9 +199,42 @@ export default function AllDays() {
         </div>
       </header>
 
+      {(balance.moves.length > 0 || undoBalance) && (
+        <div className="px-4 pt-3">
+          {undoBalance ? (
+            <div role="status" className="flex items-center justify-between gap-3 rounded-card bg-text px-3.5 py-2.5 text-sm text-bg">
+              {T.AllDays.k50}
+              <button
+                type="button"
+                onClick={() => {
+                  for (const u of undoBalance) dispatch({ type: 'setDayStops', dayId: u.dayId, stops: u.stops })
+                  setUndoBalance(null)
+                }}
+                className="h-9 rounded-[10px] px-3 font-semibold underline-offset-2 hover:underline"
+              >
+                {T.AllDays.k47}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setBalancing(true)}
+              className="flex w-full items-center gap-2.5 rounded-card border border-accent/30 bg-accent/8 px-3.5 py-3 text-start"
+            >
+              <Scale size={18} className="shrink-0 text-accent" aria-hidden="true" />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-sm font-bold text-accent">{T.AllDays.k38}</span>
+                <span className="text-xs text-muted">{T.AllDays.k51(balance.moves.length)}</span>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+      {balancing && balance.moves.length > 0 && <BalanceSheet plan={balance} onApply={applyBalance} onClose={() => setBalancing(false)} />}
       {trip.brief?.flights && <BookingList trip={trip} />}
       <div className="flex flex-col gap-3.5 px-4 pt-3.5">
         {trip.days.map((day, i) => {
+          if (day.id === hidden) return null
           const rows = rowsFor(day)
           const slot = freeSlot(day)
           const hasVisit = rows.some((r) => r.kind === 'visit')
@@ -265,6 +316,11 @@ export default function AllDays() {
               )}
 
               {depart && depart.after.length > 0 && <FlightRows rows={depart.after} label={T.AllDays.k7} edit={href('/flights')} />}
+              {flights.depart?.early?.eveId === day.id && (
+                <div className="mt-2">
+                  <FlightTomorrow early={flights.depart.early} edit={href('/flights')} />
+                </div>
+              )}
               {!hasVisit && (
                 <div className="mt-2 flex flex-col gap-1.5">
                   {!empty && slot && (

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, CalendarCheck, Check, Globe, Images, MapPin, Navigation, Phone, Plus, UtensilsCrossed } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CalendarCheck, Check, Globe, MapPin, Navigation, Phone, Plus, UtensilsCrossed } from 'lucide-react'
 import { Action, LinkButton, Review, Stars } from '../components/PlaceParts'
-import { cx } from '../components/ui'
 import { FACT_LABEL } from '../data/placeLabels'
 import { MEALS, MEAL_IDS, hoursOn, mealPlan, nearestStopText, previewMeal, priceSigns, restaurant, restaurantInfo, type Meal, type RestaurantDetails } from '../data/eat'
 import { directionsUrl, fromMin, shortDate, timeRange } from '../data/helpers'
-import { googlePhoto } from '../data/lodging'
+import { photosFor } from '../data/placeFull'
+import { PlaceGallery } from '../components/PlaceInfo'
 import { findVisit, nextInVisit } from '../data/visits'
 import { navigate } from '../router'
 import { useTrip } from '../state/TripStore'
@@ -21,9 +21,7 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
   const { trip } = state
   const [r, setR] = useState<RestaurantDetails | null>(null)
   const [failed, setFailed] = useState(false)
-  const [photo, setPhoto] = useState(0)
   const [added, setAdded] = useState(false)
-  const gallery = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let live = true
@@ -41,13 +39,6 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
   // Where this restaurant already is in the trip
   const inTrip = trip.days.flatMap((d, i) => d.stops.filter((s) => s.info?.ref === id).map((s) => ({ s, i })))[0]
   const back = () => (history.length > 1 ? history.back() : navigate('/trip/schedule'))
-
-  const show = (i: number) => {
-    const el = gallery.current
-    if (!el) return
-    el.scrollTo({ left: -i * el.clientWidth, behavior: 'smooth' }) // RTL: scrolling goes negative
-    setPhoto(i)
-  }
 
   if (failed)
     return (
@@ -71,7 +62,6 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
   const visit = findVisit(trip.brief, visitId)
   const plan = day && visit ? { ...nextInVisit(day, visit, r), near: visit.visit.destination, nearName: visit.visit.destination.name } : day && mealId ? mealPlan(day, mealId, cityCenter) : null
   const pre = day && plan && mealId ? previewMeal(day, plan, r, MEALS[mealId].minutes) : null
-  const current = r.gallery[photo]
   const reserveUrl = r.facts.reservable ? (r.website ?? r.mapsUrl) : undefined
 
   const add = () => {
@@ -82,58 +72,16 @@ export default function Restaurant({ id, dayId, meal, visitId }: { id: string; d
 
   return (
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col pb-28">
-      <div className="relative h-[290px] shrink-0 bg-raised">
-        {r.gallery.length ? (
-          <div
-            ref={gallery}
-            className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto"
-            onScroll={(e) => {
-              const el = e.currentTarget
-              const i = Math.round(Math.abs(el.scrollLeft) / el.clientWidth)
-              if (i !== photo) setPhoto(i)
-            }}
-            aria-label={T.Restaurant.k33}
-            role="region"
-          >
-            {r.gallery.map((g, i) => (
-              <img key={g.name} src={googlePhoto(g.name, 960)} alt={T.Restaurant.k32(r.name, i + 1)} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full shrink-0 snap-center object-cover" />
-            ))}
-          </div>
-        ) : (
+      <PlaceGallery
+        photos={photosFor(r, null)}
+        name={r.name}
+        onBack={back}
+        fallback={
           <span className="flex h-full items-center justify-center text-accent">
             <UtensilsCrossed size={40} aria-hidden="true" />
           </span>
-        )}
-        <button type="button" aria-label={T.Restaurant.k31} onClick={back} className="absolute top-3.5 start-3.5 flex size-[42px] items-center justify-center rounded-full bg-surface/94 text-text shadow">
-          <ArrowRight size={20} aria-hidden="true" />
-        </button>
-        {r.gallery.length > 0 && (
-          <span className="absolute bottom-3 end-3 flex h-[26px] items-center gap-1.5 rounded-full bg-black/65 px-2.5 text-xs text-white">
-            <Images size={13} aria-hidden="true" />
-            {photo + 1} / {r.gallery.length}
-          </span>
-        )}
-        {current?.author && (
-          <a href={current.authorUrl} target="_blank" rel="noopener noreferrer" className="absolute start-3.5 bottom-3.5 max-w-[55%] truncate text-[10px] text-white/90 drop-shadow">
-            {T.Restaurant.k30} {current.author}
-          </a>
-        )}
-      </div>
-
-      {r.gallery.length > 1 && (
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pt-2">
-          {r.gallery.map((g, i) => (
-            <button key={g.name} type="button" aria-label={T.Restaurant.k29(i + 1)} aria-pressed={i === photo} onClick={() => show(i)} className="shrink-0">
-              <img
-                src={googlePhoto(g.name, 160)}
-                alt=""
-                loading="lazy"
-                className={cx('size-16 rounded-xl object-cover', i === photo && 'outline-[2.5px] -outline-offset-[2.5px] outline-accent outline-solid')}
-              />
-            </button>
-          ))}
-        </div>
-      )}
+        }
+      />
 
       <div className="flex flex-col gap-1.5 px-4 pt-3.5">
         <h1 className="text-[26px] leading-tight font-bold">{r.name}</h1>

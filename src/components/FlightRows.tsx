@@ -1,5 +1,5 @@
-import { BedDouble, Car, IdCard, Luggage, Plane } from 'lucide-react'
-import { clockOf, type FlightRow, type FlightRowKind } from '../data/flightPlan'
+import { BedDouble, Car, Clock, IdCard, Luggage, Plane } from 'lucide-react'
+import { clockOf, type DeparturePlan, type FlightRow, type FlightRowKind } from '../data/flightPlan'
 import { cx } from './ui'
 import { T } from '../i18n'
 
@@ -51,5 +51,36 @@ export default function FlightRows({ rows, label, edit }: { rows: FlightRow[]; l
         )
       })}
     </ol>
+  )
+}
+
+/** An early flight home, at the end of the day before: when it takes off and when to leave the hotel */
+export function FlightTomorrow({ early, edit }: { early: NonNullable<DeparturePlan['early']>; edit?: string }) {
+  const at = (min: number) => `\u2066${clockOf(min)}\u2069`
+  return (
+    <article aria-label={T.flightPlan.k27(clockOf(early.takeoff))} className="flex flex-col gap-2.5 rounded-card bg-text p-3.5 text-bg">
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-bg/12">
+          <Plane size={18} aria-hidden="true" />
+        </span>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-[15px] font-bold">{T.flightPlan.k27(at(early.takeoff))}</span>
+          {early.flightNo && (
+            <bdi dir="ltr" className="text-xs opacity-70">
+              {early.flightNo}
+            </bdi>
+          )}
+        </div>
+        {edit && (
+          <a href={edit} aria-label={T.EditFlights.k1} className="ms-auto flex h-9 shrink-0 items-center rounded-[10px] border border-bg/30 px-2.5 text-[13px] font-semibold">
+            {T.EditFlights.k25}
+          </a>
+        )}
+      </div>
+      <div className="flex items-center gap-2 rounded-xl bg-bg/8 px-2.5 py-2 text-[13px]">
+        <Clock size={15} aria-hidden="true" />
+        <span>{T.flightPlan.k28(at(early.leave), early.drive)}</span>
+      </div>
+    </article>
   )
 }

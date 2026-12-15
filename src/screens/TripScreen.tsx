@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Drawer } from 'vaul'
-import { ArrowRight, CalendarRange, ClipboardList, Footprints, ListPlus, LocateFixed, Map as MapIcon, Navigation, Plus, Share2, UtensilsCrossed } from 'lucide-react'
+import { ArrowRight, CalendarRange, Clock, ClipboardList, Footprints, ListPlus, LocateFixed, Map as MapIcon, Navigation, Plus, Share2, UtensilsCrossed } from 'lucide-react'
 import TripMap from '../components/TripMap'
 import DayMeals from '../components/DayMeals'
 import { useRemoveWithUndo } from '../components/UndoRemove'
 import { nearbyRestaurantsUrl } from '../data/restaurants'
 import Timeline from '../components/Timeline'
 import { DayVisit, useVisitEditor } from '../components/VisitParts'
-import FlightRows from '../components/FlightRows'
-import { flightPlan, transferPlans } from '../data/flightPlan'
+import FlightRows, { FlightTomorrow } from '../components/FlightRows'
+import { flightPlan, hiddenFlightDay, shownDays, transferPlans } from '../data/flightPlan'
 import { briefOf } from '../data/tripEdit'
 import { visitsOnDay } from '../data/visits'
 import { DayChips, IconButton, IconTile, MODE_ICON, StopNode, cx } from '../components/ui'
@@ -18,6 +18,7 @@ import { directionsUrl, hasLocation, durationLabel, formatDayLong, freeSlot, isP
 import type { Day, Trip } from '../data/types'
 import { href, navigate } from '../router'
 import { DIR, T } from '../i18n'
+import { setExactTimes, useExactTimes } from '../data/timePref'
 
 const PEEK = '356px'
 const PEEK_PX = 356
@@ -28,7 +29,10 @@ const SNAPS: (string | number)[] = [PEEK, HALF, FULL]
 export default function TripScreen({ expanded }: { expanded: boolean }) {
   const { state, dispatch } = useTrip()
   const { trip, activeDayId, selectedStopId } = state
-  const dayIndex = Math.max(0, trip.days.findIndex((d) => d.id === activeDayId))
+  // An early flight's empty day isn't shown: its flight is on the day before
+  const hidden = hiddenFlightDay(trip)
+  const shownId = activeDayId === hidden ? flightPlan(trip).depart?.early?.eveId : activeDayId
+  const dayIndex = Math.max(0, trip.days.findIndex((d) => d.id === shownId))
   const day = trip.days[dayIndex]
 
   const [snap, setSnap] = useState<string | number | null>(expanded ? FULL : PEEK)
@@ -218,7 +222,7 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
                       </IconButton>
                     </div>
                   </header>
-                  <DayChips days={trip.days} activeId={day.id} onSelect={(id) => dispatch({ type: 'setDay', dayId: id })} />
+                  <DayChips days={shownDays(trip)} activeId={day.id} onSelect={(id) => dispatch({ type: 'setDay', dayId: id })} />
                   <div className="pt-1">
                     <DaySchedule trip={trip} day={day} dayIndex={dayIndex} selectedStopId={selectedStopId} onSelect={selectStop} onRemove={(id) => removeStop(day, id)} />
                   </div>
@@ -260,7 +264,7 @@ function PeekContent({
 
   return (
     <>
-      <DayChips days={trip.days} activeId={day.id} onSelect={onDay} />
+      <DayChips days={shownDays(trip)} activeId={day.id} onSelect={onDay} />
 
       {!focus ? (
         <a
@@ -396,6 +400,7 @@ function DaySchedule({
   const move = transferPlans(trip).get(day.id)
   return (
     <div className="flex flex-col gap-2">
+      <ExactTimesSwitch />
       {arrive && <FlightRows rows={arrive.rows} label={T.TripScreen.k3} />}
       {move && <FlightRows rows={move.rows} label={T.AllDays.k25(day.city)} />}
       {depart && <FlightRows rows={depart.before} label={T.TripScreen.k2} />}
@@ -412,8 +417,32 @@ function DaySchedule({
         />
       )}
       {plans.filter((p) => p.leave >= firstFree).map(block)}
-      {depart && <FlightRows rows={depart.after} label={T.TripScreen.k1} />}
+      {depart && !depart.early && <FlightRows rows={depart.after} label={T.TripScreen.k1} />}
+      {depart?.early && day.stops.length > 0 && <FlightRows rows={depart.after} label={T.TripScreen.k1} />}
+      {flights.depart?.early?.eveId === day.id && <FlightTomorrow early={flights.depart.early} edit={href('/flights')} />}
       {editor.sheet}
     </div>
+  )
+}
+
+/** Exact start and end times for every stop, or (the default) part of the day and how long */
+function ExactTimesSwitch() {
+  const exact = useExactTimes()
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={exact}
+      onClick={() => setExactTimes(!exact)}
+      className="flex h-11 items-center justify-between gap-3 rounded-[14px] border border-border bg-surface px-3 text-sm font-medium"
+    >
+      <span className="flex items-center gap-2">
+        <Clock size={17} className="text-muted" aria-hidden="true" />
+        {T.Timeline.k23}
+      </span>
+      <span className={cx('relative h-[26px] w-11 shrink-0 rounded-full transition-colors', exact ? 'bg-accent' : 'bg-border-strong')}>
+        <span className={cx('absolute top-[3px] size-5 rounded-full bg-white shadow transition-[inset-inline-start]', exact ? 'start-[21px]' : 'start-[3px]')} />
+      </span>
+    </button>
   )
 }
