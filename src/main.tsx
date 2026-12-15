@@ -7,10 +7,12 @@ import EnglishPlaceNames from './components/EnglishPlaceNames.tsx'
 import FlightSearchReturn from './components/FlightSearchReturn.tsx'
 import { TripProvider } from './state/TripStore.tsx'
 import { APP_TITLE, DIR, LANG } from './i18n'
+import { openOutsideLinksOverApp } from './standaloneLinks'
 
 document.documentElement.lang = LANG
 document.documentElement.dir = DIR
 document.title = APP_TITLE
+openOutsideLinksOverApp()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
