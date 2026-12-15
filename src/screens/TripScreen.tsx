@@ -7,8 +7,8 @@ import { useRemoveWithUndo } from '../components/UndoRemove'
 import { nearbyRestaurantsUrl } from '../data/restaurants'
 import Timeline from '../components/Timeline'
 import { DayVisit, useVisitEditor } from '../components/VisitParts'
-import FlightRows from '../components/FlightRows'
-import { flightPlan, transferPlans } from '../data/flightPlan'
+import FlightRows, { FlightTomorrow } from '../components/FlightRows'
+import { flightPlan, hiddenFlightDay, shownDays, transferPlans } from '../data/flightPlan'
 import { briefOf } from '../data/tripEdit'
 import { visitsOnDay } from '../data/visits'
 import { DayChips, IconButton, IconTile, MODE_ICON, StopNode, cx } from '../components/ui'
@@ -29,7 +29,10 @@ const SNAPS: (string | number)[] = [PEEK, HALF, FULL]
 export default function TripScreen({ expanded }: { expanded: boolean }) {
   const { state, dispatch } = useTrip()
   const { trip, activeDayId, selectedStopId } = state
-  const dayIndex = Math.max(0, trip.days.findIndex((d) => d.id === activeDayId))
+  // An early flight's empty day isn't shown: its flight is on the day before
+  const hidden = hiddenFlightDay(trip)
+  const shownId = activeDayId === hidden ? flightPlan(trip).depart?.early?.eveId : activeDayId
+  const dayIndex = Math.max(0, trip.days.findIndex((d) => d.id === shownId))
   const day = trip.days[dayIndex]
 
   const [snap, setSnap] = useState<string | number | null>(expanded ? FULL : PEEK)
@@ -219,7 +222,7 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
                       </IconButton>
                     </div>
                   </header>
-                  <DayChips days={trip.days} activeId={day.id} onSelect={(id) => dispatch({ type: 'setDay', dayId: id })} />
+                  <DayChips days={shownDays(trip)} activeId={day.id} onSelect={(id) => dispatch({ type: 'setDay', dayId: id })} />
                   <div className="pt-1">
                     <DaySchedule trip={trip} day={day} dayIndex={dayIndex} selectedStopId={selectedStopId} onSelect={selectStop} onRemove={(id) => removeStop(day, id)} />
                   </div>
@@ -261,7 +264,7 @@ function PeekContent({
 
   return (
     <>
-      <DayChips days={trip.days} activeId={day.id} onSelect={onDay} />
+      <DayChips days={shownDays(trip)} activeId={day.id} onSelect={onDay} />
 
       {!focus ? (
         <a
@@ -414,7 +417,9 @@ function DaySchedule({
         />
       )}
       {plans.filter((p) => p.leave >= firstFree).map(block)}
-      {depart && <FlightRows rows={depart.after} label={T.TripScreen.k1} />}
+      {depart && !depart.early && <FlightRows rows={depart.after} label={T.TripScreen.k1} />}
+      {depart?.early && day.stops.length > 0 && <FlightRows rows={depart.after} label={T.TripScreen.k1} />}
+      {flights.depart?.early?.eveId === day.id && <FlightTomorrow early={flights.depart.early} edit={href('/flights')} />}
       {editor.sheet}
     </div>
   )

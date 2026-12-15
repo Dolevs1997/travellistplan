@@ -83,6 +83,31 @@ interface DayFill {
   from: { lat: number; lng: number }
   returnTo?: { lat: number; lng: number }
   dinner: boolean
+  /** This day's highlight: visited first, and the day's other places are around it */
+  anchor?: Cand
+  /** The other days' highlights, left for them */
+  reserved?: Set<string>
+}
+
+/** How many of a city's best-known places per day are shared out by the days' highlights */
+const STARS_PER_DAY = 2
+
+/** Highlights this far apart go to different days; closer ones are seen on the same walk */
+const ANCHOR_GAP_KM = 1.5
+
+/**
+ * One highlight per day, best first, each in another part of the city, so the city's most famous
+ * places aren't all seen on the first day.
+ */
+function pickAnchors(sights: Cand[], days: number, free: (c: Cand) => boolean) {
+  const out: Cand[] = []
+  for (const c of [...sights].sort((a, b) => b.score - a.score)) {
+    if (out.length >= days) break
+    if (!free(c) || c.place.kind === 'food') continue
+    if (out.some((a) => distanceKm(a.place, c.place) < ANCHOR_GAP_KM || nameKey(a.place.name) === nameKey(c.place.name))) continue
+    out.push(c)
+  }
+  return out
 }
 
 function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>, spots: { lat: number; lng: number; kind?: string }[], names: Set<string>) {
@@ -91,18 +116,22 @@ function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>, sp
   let cur = o.from
   let lunch = !(o.start <= 13 * 60 && o.end >= 14 * 60)
   let n = 0
-  const pick = (list: Cand[], maxKm: number, minutes?: number, notBefore = 0) => {
+  const pick = (list: Cand[], maxKm: number, minutes?: number, notBefore = 0, latest = o.end) => {
     let best: { c: Cand; v: number } | null = null
     for (const c of list) {
-      if (used.has(c.id) || names.has(nameKey(c.place.name))) continue
+      if (used.has(c.id) || names.has(nameKey(c.place.name)) || o.reserved?.has(c.id)) continue
       // Parks are big: the same park can come under two names far apart
       if (spots.some((s) => distanceKm(s, c.place) < (c.place.kind === 'nature' || s.kind === 'nature' ? 0.8 : 0.15))) continue
       const km = distanceKm(cur, c.place)
       if (km > maxKm) continue
       // Closed then (a museum on its day off, a restaurant between lunch and dinner)
       const at = Math.max(notBefore, round5(t + estimateTransit(cur, c.place).minutes))
-      if (openDuring(hoursOn(c.place.hoursText, o.date), at, at + (minutes ?? visitMinutes(c.place))) === false) continue
-      const v = c.score - km * 0.8
+      const length = minutes ?? visitMinutes(c.place)
+      if (openDuring(hoursOn(c.place.hoursText, o.date), at, at + length) === false) continue
+      // No time for it (a short morning before a flight): a shorter visit may still fit
+      if (at + length + (o.returnTo ? estimateTransit(c.place, o.returnTo).minutes : 0) > latest) continue
+      // Close by counts for more than famous: a day stays in one part of the city instead of crossing it
+      const v = c.score - km * 3
       if (!best || v > best.v) best = { c, v }
     }
     return best?.c ?? null
@@ -120,6 +149,8 @@ function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>, sp
     cur = c.place
     return true
   }
+  // The day's highlight first (if it's open then and there's time), the rest around it
+  if (o.anchor && !used.has(o.anchor.id) && openDuring(hoursOn(o.anchor.place.hoursText, o.date), t, t + visitMinutes(o.anchor.place)) !== false && tryAdd(o.anchor, visitMinutes(o.anchor.place))) n++
   for (;;) {
     if (!lunch && t >= 12 * 60 + 15) {
       tryAdd(pick(food, 1.5, 60) ?? pick(food, 4, 60), 60)
@@ -132,7 +163,7 @@ function fillDay(o: DayFill, sights: Cand[], food: Cand[], used: Set<string>, sp
     n++
   }
   if (!lunch && t <= 14 * 60 + 30) tryAdd(pick(food, 1.5, 60) ?? pick(food, 4, 60), 60)
-  if (o.dinner) tryAdd(pick(food, 1.5, 75, DINNER) ?? pick(food, 5, 75, DINNER), 75, DINNER, 22 * 60 + 30)
+  if (o.dinner) tryAdd(pick(food, 1.5, 75, DINNER, 22 * 60 + 30) ?? pick(food, 5, 75, DINNER, 22 * 60 + 30), 75, DINNER, 22 * 60 + 30)
   return out
 }
 
@@ -223,13 +254,44 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
     const spots: { lat: number; lng: number; kind?: string }[] = leg.days
       .filter((d) => only && !only.includes(d.id))
       .flatMap((d) => d.stops.filter((s) => s.kind !== 'food').map((s) => ({ lat: s.lat, lng: s.lng, kind: s.kind })))
+    // Days of this city that get places: the city's good places are shared out between them,
+    // so the last days aren't left with nothing once the first ones took the most
+    const toBuild = leg.days.filter((day) => (!only || only.includes(day.id)) && !visitsOnDay(brief, trip.days.indexOf(day)).length && !(plan.depart?.dayId === day.id && !plan.depart.window))
+    const free = (c: Cand) => !used.has(c.id) && !names.has(nameKey(c.place.name))
+    let daysLeft = toBuild.length
+    const anchors = pickAnchors(pools[legIndex].sights, toBuild.length, free)
+    const stars = new Set(
+      [...pools[legIndex].sights]
+        .filter(free)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, toBuild.length * STARS_PER_DAY)
+        .map((c) => c.id),
+    )
+    const anchorOf = new Map(toBuild.map((d, i) => [d.id, anchors[i]] as const))
+    // Each famous place belongs to the day of the highlight nearest it (the Sistine Chapel with St Peter's)
+    const starDay = new Map<string, string>()
+    for (const id of stars) {
+      const c = pools[legIndex].sights.find((x) => x.id === id)!
+      let best: { dayId: string; km: number } | null = null
+      for (const [dayId, a] of anchorOf) {
+        if (!a) continue
+        const km = distanceKm(a.place, c.place)
+        if (!best || km < best.km) best = { dayId, km }
+      }
+      if (best) starDay.set(id, best.dayId)
+    }
+    for (const [dayId, a] of anchorOf) if (a) starDay.set(a.id, dayId)
+    // Days already built: what they didn't take is free for the days after
+    const builtDays = new Set<string>()
     leg.days.forEach((day) => {
       if (only && !only.includes(day.id)) return
       const dayIndex = trip.days.indexOf(day)
       if (visitsOnDay(brief, dayIndex).length) return
       let start: number = DAY_START[pace]
       let end: number = SIGHTS_UNTIL[pace]
-      const count: number = PER_DAY[pace]
+      const share = toBuild.includes(day) ? Math.ceil(pools[legIndex].sights.filter(free).length / Math.max(1, daysLeft)) : PER_DAY[pace]
+      if (toBuild.includes(day)) daysLeft--
+      const count: number = Math.max(1, Math.min(PER_DAY[pace], share))
       let dinner = true
       let returnTo: DayFill['returnTo']
       const built: BuiltDay = { dayId: day.id, stops: [] }
@@ -246,14 +308,17 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
       }
       if (plan.depart?.dayId === day.id) {
         if (!plan.depart.window) return
-        start = Math.max(start, plan.depart.window[0])
+        start = plan.depart.window[0] // The morning before checking out may start a little earlier than usual
         end = plan.depart.window[1]
         dinner = false
         returnTo = stay
         built.end = fromMin(plan.depart.window[1] + 10)
       }
       if (end - start < 45 && !dinner) return
-      const picked = fillDay({ date: day.date, start, end, count, from: stay, returnTo, dinner }, pools[legIndex].sights, pools[legIndex].food, used, spots, names)
+      const anchor = anchorOf.get(day.id)
+      const reserved = new Set([...starDay].filter(([id, d]) => d !== day.id && !builtDays.has(d) && !used.has(id)).map(([id]) => id))
+      builtDays.add(day.id)
+      const picked = fillDay({ date: day.date, start, end, count, from: stay, returnTo, dinner, anchor, reserved }, pools[legIndex].sights, pools[legIndex].food, used, spots, names)
       const stops: Stop[] = picked.map(({ c, start: at, minutes }, n) => ({
         id: `auto-${c.id.replace(/\W/g, '').slice(-14)}-${dayIndex}-${n}`,
         name: c.place.name,

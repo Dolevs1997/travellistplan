@@ -61,6 +61,30 @@ export interface DeparturePlan {
   after: FlightRow[]
   /** The time for places between checking out and collecting the bags; null when there's none */
   window: [number, number] | null
+  /**
+   * An early flight (leaving the hotel by 10:00, no time for anything first): the day before is the trip's
+   * last day and ends with this flight; the flight's own day isn't shown when nothing else is on it
+   */
+  early?: { eveId: string; takeoff: number; leave: number; drive: number; flightNo?: string }
+}
+
+/** Leaving the hotel by then with no time before it: the flight belongs to the evening before */
+const EARLY_LEAVE = 10 * 60
+/** The earliest a morning before a flight starts */
+const MORNING = 9 * 60 + 30
+
+/** The flight day to leave out of the day lists: an early flight with nothing else planned that day */
+export function hiddenFlightDay(trip: Trip, plan = flightPlan(trip)) {
+  const d = plan.depart
+  if (!d?.early) return null
+  const day = trip.days.find((x) => x.id === d.dayId)
+  return day && day.stops.length === 0 ? day.id : null
+}
+
+/** The days to show, without an early flight's empty day */
+export const shownDays = (trip: Trip) => {
+  const hidden = hiddenFlightDay(trip)
+  return hidden ? trip.days.filter((d) => d.id !== hidden) : trip.days
 }
 
 export function flightPlan(trip: Trip): { arrive: ArrivalPlan | null; depart: DeparturePlan | null } {
@@ -99,6 +123,8 @@ export function flightPlan(trip: Trip): { arrive: ArrivalPlan | null; depart: De
   const bags = leave - 10
   const checkout = Math.min(CHECK_OUT, bags)
   const window: [number, number] | null = bags - 10 - (checkout + 15) >= 60 ? [checkout + 15, bags - 10] : null
+  // No time between checking out and leaving: the morning before checking out, near where you sleep
+  const morning: [number, number] | null = !window && checkout - 15 - MORNING >= 60 ? [MORNING, checkout - 15] : null
   const name = outStay.name
   const tail: FlightRow[] = [
     { time: leave, kind: 'car', title: T.flightPlan.k11, sub: T.flightPlan.k23(outDrive, leave < 0 ? T.flightPlan.k10 : ''), card: false },
@@ -116,8 +142,11 @@ export function flightPlan(trip: Trip): { arrive: ArrivalPlan | null; depart: De
         dayId: last.days[last.days.length - 1].id,
         before: [],
         after: [{ time: checkout, kind: 'bag', title: T.flightPlan.k2(name), sub: T.flightPlan.k1, card: true }, ...tail],
-        window: null,
+        window: morning,
       }
+  const flightDay = trip.days.findIndex((d) => d.id === depart.dayId)
+  if (!window && !morning && leave >= 0 && leave <= EARLY_LEAVE && flightDay > 0)
+    depart.early = { eveId: trip.days[flightDay - 1].id, takeoff, leave, drive: outDrive, flightNo: flights.departNo || undefined }
   return { arrive, depart }
 }
 

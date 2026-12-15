@@ -101,6 +101,21 @@ export const AllDays: Dict['AllDays'] = {
   k35: 'Tue',
   k36: 'Mon',
   k37: 'Sun',
+  k38: 'Balance the days',
+  k39: (a0) => (a0 === 1 ? 'One place moves from a busy day to a quiet one, by what is close' : `${a0} places move from busy days to quiet ones, by what is close`),
+  k40: 'Places on each day, before and after',
+  k41: 'What moves',
+  k42: (a0, a1) => `Near ${a0} · ${a1}`,
+  k43: 'Near where you sleep',
+  k44: (a0, a1) => `Day ${a0} → Day ${a1}`,
+  k45: 'Places with a ticket, meals and planned visits stay. You can undo after saving.',
+  k46: (a0) => (a0 === 1 ? 'Move 1 place' : `Balance ${a0} places`),
+  k47: 'Cancel',
+  k48: 'Close',
+  k49: 'last',
+  k50: 'Days balanced',
+  k51: (a0) => (a0 === 1 ? 'One day is busy and another quiet · 1 place can move' : `Some days are busy and others quiet · ${a0} places can move`),
+  k52: (a0, a1) => `${a0} places before, ${a1} after`,
 }
 
 export const AutoBuild: Dict['AutoBuild'] = {
