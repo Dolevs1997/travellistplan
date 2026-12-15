@@ -16,14 +16,19 @@ export default function FlightSearchReturn() {
   const [show, setShow] = useState(false)
 
   useEffect(() => {
-    // Coming back to this tab, or this tab reloaded on the way back (phones often do)
+    // Coming back to this tab or window, or this tab reloaded on the way back (phones often do)
     const check = () => {
       if (document.visibilityState === 'visible' && flightSearchPending()) setShow(takeFlightSearch())
     }
     const onVisible = () => window.setTimeout(check, 300)
     if (document.visibilityState === 'visible') check()
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    // On a computer the search opens in a window beside the app, so the app never hides: closing that window focuses it
+    window.addEventListener('focus', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
   }, [])
 
   const inWizard = route.startsWith('/new')
