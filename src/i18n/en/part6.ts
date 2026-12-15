@@ -76,4 +76,8 @@ export const EditFlights: Dict['EditFlights'] = {
   k23: (a0, a1) => `Landing ${a0} · take-off ${a1}`,
   k24: 'Estimated times · worth updating',
   k25: 'Edit',
+  k26: 'Back from the flight search?',
+  k27: "If you booked, paste the confirmation and the times update by themselves.",
+  k28: 'Paste confirmation',
+  k29: 'Not yet',
 }

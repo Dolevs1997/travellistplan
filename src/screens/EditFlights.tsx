@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { ArrowRight, ClipboardPaste, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { FlightCard } from '../components/FlightsStep'
+import PasteFlights, { flightsFrom } from '../components/PasteFlights'
 import { IconButton } from '../components/ui'
-import { nearestAirport } from '../data/airports'
 import { autoBuild } from '../data/autoBuild'
 import { DEFAULT_FLIGHTS } from '../data/flightPlan'
-import { hhmm, parseFlights, type ParsedFlights } from '../data/flightParse'
 import { durationLabel, toMin } from '../data/helpers'
 import type { TripFlights } from '../data/types'
 import { navigate } from '../router'
@@ -22,8 +21,6 @@ export default function EditFlights() {
   const brief = trip.brief
   const old = brief?.flights ?? DEFAULT_FLIGHTS
   const [f, setF] = useState<TripFlights>(old)
-  const [paste, setPaste] = useState('')
-  const [parsed, setParsed] = useState<ParsedFlights | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const back = () => (history.length > 1 ? history.back() : navigate('/days'))
@@ -39,24 +36,6 @@ export default function EditFlights() {
         </button>
       </div>
     )
-  }
-
-  const read = (text: string) => {
-    setPaste(text)
-    if (!text.trim()) return setParsed(null)
-    const p = parseFlights(text, nearestAirport(first)?.code, nearestAirport(last)?.code)
-    setParsed(p)
-    const arrive = hhmm(p.out?.arr ?? p.out?.dep)
-    const depart = hhmm(p.back?.dep)
-    if (p.out || p.back)
-      setF((x) => ({
-        ...x,
-        known: true,
-        ...(arrive ? { arrive } : {}),
-        ...(depart ? { depart } : {}),
-        ...(p.out ? { arriveNo: p.out.no } : {}),
-        ...(p.back ? { departNo: p.back.no } : {}),
-      }))
   }
 
   const timesChanged = f.arrive !== old.arrive || f.depart !== old.depart
@@ -110,42 +89,7 @@ export default function EditFlights() {
           </div>
         </header>
 
-        <label className="flex flex-col gap-1.5 rounded-card border-[1.5px] border-dashed border-accent bg-accent/6 p-3">
-          <span className="flex items-center gap-2 text-sm font-bold text-accent">
-            <ClipboardPaste size={17} aria-hidden="true" />
-            {T.EditFlights.k3}
-          </span>
-          <span className="text-xs leading-relaxed text-muted">{T.EditFlights.k4}</span>
-          <textarea
-            value={paste}
-            onChange={(e) => read(e.target.value)}
-            rows={3}
-            dir="ltr"
-            spellCheck={false}
-            placeholder="LY 383  TLV 06:40 → FCO 10:05"
-            className="resize-none rounded-xl border border-border-strong bg-surface px-3 py-2 text-[13px] leading-relaxed text-text outline-none placeholder:text-muted focus:border-accent"
-          />
-        </label>
-
-        {parsed && (
-          <p role="status" className="flex gap-2 rounded-[14px] bg-accent/10 px-3 py-2.5 text-[13px] leading-relaxed text-accent">
-            <Sparkles size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {parsed.out || parsed.back ? (
-              <span>
-                <b>{T.EditFlights.k5}</b>{' '}
-                {[
-                  parsed.out && T.EditFlights.k6(parsed.out.no, hhmm(parsed.out.arr ?? parsed.out.dep) ?? '?', parsed.out.to ?? ''),
-                  parsed.back && T.EditFlights.k7(parsed.back.no, hhmm(parsed.back.dep) ?? '?', parsed.back.from ?? ''),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                . {T.EditFlights.k8}
-              </span>
-            ) : (
-              <span>{T.EditFlights.k9}</span>
-            )}
-          </p>
-        )}
+        <PasteFlights first={first} last={last} onParsed={(p) => setF((x) => flightsFrom(p, x))} />
 
         <FlightCard
           title={T.FlightsStep.k26}
