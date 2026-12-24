@@ -8,7 +8,7 @@ import FlightsStep from '../components/FlightsStep'
 import { addDestination, countryInTrip, removeCity, setCityNights } from '../data/countryLegs'
 import { DEFAULT_FLIGHTS } from '../data/flightPlan'
 import { useVisitEditor } from '../components/VisitParts'
-import { visitBetween, visitsWithoutLeg } from '../data/visits'
+import { visitBetween, visitsWithReplacedLeg, visitsWithoutLeg } from '../data/visits'
 import { useCityPhoto } from '../data/cityPhoto'
 import { transferOptions } from '../data/transport'
 import { estimateFlight } from '../data/flightEstimate'
@@ -33,7 +33,7 @@ import { MAX_TRIP_DAYS, isoInDays, shortDate, tripLength } from '../data/helpers
 import type { Destination, TripBrief } from '../data/types'
 import { useTrip } from '../state/TripStore'
 import { navigate } from '../router'
-import { LOCALE, T, tv } from '../i18n'
+import { DIR, LOCALE, T, tv } from '../i18n'
 
 /**
  * New trip, five steps: where, who, when, how, how much. The answers become a brief that either goes to the
@@ -49,12 +49,27 @@ interface Draft {
   step: number
 }
 
+/**
+ * The first step whose answer isn't valid (yet), or the step count when all are. The wizard never
+ * goes past it: not when resuming a saved draft (its dates may have passed since), and not on finish.
+ */
+function firstInvalidStep(b: TripBrief, today: string) {
+  if (!b.legs.length || totalNights(b) + 1 > MAX_TRIP_DAYS) return 0
+  const end = endDateOf(b)
+  const days = b.start && end ? tripLength(b.start, end) : 0
+  if (!b.start || b.start < today || days <= 0 || days > MAX_TRIP_DAYS) return 1
+  return STEPS.length
+}
+
 export function loadDraft(): Draft {
   try {
     const raw = localStorage.getItem(WIZARD_KEY)
     if (raw) {
       const d = JSON.parse(raw) as Draft
-      if (d?.brief && typeof d.step === 'number') return { brief: { ...emptyBrief(), ...d.brief }, step: Math.min(Math.max(d.step, 0), STEPS.length - 1) }
+      if (d?.brief && typeof d.step === 'number') {
+        const brief = { ...emptyBrief(), ...d.brief }
+        return { brief, step: Math.min(Math.max(d.step, 0), firstInvalidStep(brief, isoInDays(0)), STEPS.length - 1) }
+      }
     }
   } catch {
     /* ignore */
@@ -112,8 +127,9 @@ export default function TripWizard() {
 
   const end = endDateOf(brief)
   const days = brief.start && end ? tripLength(brief.start, end) : 0
-  const datesOk = !!brief.start && brief.start >= today && days > 0 && days <= MAX_TRIP_DAYS
-  const ready = [brief.legs.length > 0 && totalNights(brief) + 1 <= MAX_TRIP_DAYS, datesOk, true, true, true][step]
+  const invalid = firstInvalidStep(brief, today)
+  const datesOk = invalid > 1
+  const ready = invalid > step
   const who = T.TripWizard.k123(brief.adults, brief.children.length ? T.TripWizard.k116(brief.children.length) : '')
   const where = brief.legs.map((l) => l.destination.name).join(T.TripWizard.k115)
   // What's chosen so far, in the header's middle (step 1 just says "new trip")
@@ -137,6 +153,8 @@ export default function TripWizard() {
 
   /** Creates the trip with the route and dates from the answers, then builds its days around the flights */
   const finish = () => {
+    // A step before this one went stale (e.g. the dates passed while the wizard was open): go back to it
+    if (invalid < STEPS.length) return go(invalid)
     const b: TripBrief = { ...brief, flights: brief.flights ?? DEFAULT_FLIGHTS, lodgingMode: brief.lodgingMode ?? 'suggest' }
     dispatch({ type: 'createTrip', id: `trip-${Date.now().toString(36)}` })
     dispatch({ type: 'setBrief', brief: b })
@@ -249,6 +267,30 @@ type StepProps = { brief: TripBrief; patch: (p: Partial<TripBrief>) => void }
 
 const toggleIn = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
+/**
+ * Props for each option of a radio group (WAI-ARIA APG radio pattern): one Tab stop (the checked option),
+ * and the arrow keys check and focus the next or previous option. Left and right follow the reading direction.
+ */
+function radioKeys<V>(options: readonly V[], value: V, onChange: (v: V) => void) {
+  const forward = DIR === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+  const back = DIR === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+  return (o: V) => ({
+    role: 'radio' as const,
+    'aria-checked': o === value,
+    tabIndex: o === value ? 0 : -1,
+    onClick: () => onChange(o),
+    onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+      const step = e.key === 'ArrowDown' || e.key === forward ? 1 : e.key === 'ArrowUp' || e.key === back ? -1 : 0
+      if (!step) return
+      e.preventDefault()
+      const at = (options.indexOf(o) + step + options.length) % options.length
+      onChange(options[at])
+      const radios = e.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll<HTMLElement>('[role="radio"]')
+      radios?.[at]?.focus()
+    },
+  })
+}
+
 /* ---------- 1. where and who ---------- */
 
 function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () => void }) {
@@ -258,8 +300,13 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
   const transfers = brief.transfers ?? []
 
   // Every change to the route keeps nights-based dates (the return date follows the nights)
-  const setLegs = (next: TripBrief['legs'], nextTransfers = transfers) =>
-    patch({ legs: next, multi: true, transfers: nextTransfers.slice(0, Math.max(0, next.length - 1)), intercity: [...new Set(nextTransfers.filter(Boolean))] })
+  const legsPatch = (next: TripBrief['legs'], nextTransfers = transfers): Partial<TripBrief> => ({
+    legs: next,
+    multi: true,
+    transfers: nextTransfers.slice(0, Math.max(0, next.length - 1)),
+    intercity: [...new Set(nextTransfers.filter(Boolean))],
+  })
+  const setLegs = (next: TripBrief['legs'], nextTransfers = transfers) => patch(legsPatch(next, nextTransfers))
 
   const [joined, setJoined] = useState<{ text: string; sub: string; before: Pick<TripBrief, 'legs' | 'transfers'> } | null>(null)
   const addLeg = (d: Destination) => {
@@ -283,14 +330,21 @@ function WhereStep({ brief, patch, onSelfBuild }: StepProps & { onSelfBuild: () 
   const removeLeg = (i: number) => {
     const asCountry = removeCity(legs, i)
     if (asCountry) {
-      // The city's nights stay in its country
+      // The city's nights stay in its country. Its visits move with them: to the neighbouring city that
+      // took the nights, or to the country when it was the country's only city
       const gone = asCountry.length < legs.length
-      setLegs(asCountry, gone ? transfers.filter((_, k) => k !== Math.max(0, i - 1)) : transfers)
+      const heir = gone ? asCountry.find((l) => l.nights !== legs.find((o) => o.destination.id === l.destination.id)?.nights)?.destination : legs[i].inCountry
+      const goneId = legs[i].destination.id
+      const visits = !heir
+        ? visitsWithoutLeg(brief, i)
+        : gone // a different city now: its day inside the city starts over, as when a leg is removed
+          ? (brief.visits ?? []).map((v) => (v.afterId === goneId ? { ...v, afterId: heir.id, dayShift: undefined } : v))
+          : visitsWithReplacedLeg(brief, i, heir)
+      patch({ ...legsPatch(asCountry, gone ? transfers.filter((_, k) => k !== Math.max(0, i - 1)) : transfers), visits })
       return
     }
     const next = legs.filter((_, k) => k !== i)
-    const nextTransfers = transfers.filter((_, k) => k !== Math.max(0, i - 1))
-    patch({ legs: next, multi: true, transfers: nextTransfers.slice(0, Math.max(0, next.length - 1)), intercity: [...new Set(nextTransfers.filter(Boolean))], visits: next.length ? visitsWithoutLeg(brief, i) : [] })
+    patch({ ...legsPatch(next, transfers.filter((_, k) => k !== Math.max(0, i - 1))), visits: next.length ? visitsWithoutLeg(brief, i) : [] })
   }
   const visitsUi = useVisitEditor(brief, patch)
   const setTransfer = (i: number, mode: string) => {
@@ -559,6 +613,7 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
   }
   const months = Array.from({ length: 6 }, (_, i) => shiftMonth(addDays(today, 1).slice(0, 7), i))
   const inTrip = (iso: string) => !!brief.start && iso > brief.start && iso <= end
+  const dateMode = radioKeys([false, true] as const, brief.monthOnly, (monthOnly) => patch({ monthOnly }))
 
   return (
     <>
@@ -569,7 +624,7 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded-tile bg-raised p-1" role="tablist" aria-label={T.TripWizard.k48}>
+      <div className="grid grid-cols-2 gap-1 rounded-tile bg-raised p-1" role="radiogroup" aria-label={T.TripWizard.k48}>
         {[
           { id: false, label: T.TripWizard.k47 },
           { id: true, label: T.TripWizard.k46 },
@@ -577,9 +632,7 @@ function WhenStep({ brief, patch, end, days, today }: StepProps & { end: string;
           <button
             key={o.label}
             type="button"
-            role="tab"
-            aria-selected={brief.monthOnly === o.id}
-            onClick={() => patch({ monthOnly: o.id })}
+            {...dateMode(o.id)}
             className={cx(
               'h-10 rounded-[11px] text-[14px] transition-colors duration-200 ease-out',
               brief.monthOnly === o.id ? 'bg-surface font-semibold text-text shadow-[0_1px_3px_rgba(21,24,29,0.1)]' : 'font-medium text-muted',
@@ -699,6 +752,9 @@ const PACE_ICON = { relaxed: Coffee, balanced: Footprints, packed: Zap } as cons
 function HowStep({ brief, patch }: StepProps) {
   const transport = brief.localTransport[0] ?? LOCAL_TRANSPORT[0]
   const heading = 'text-[14px] font-semibold text-muted'
+  const PACES = ['relaxed', 'balanced', 'packed'] as const
+  const pace = radioKeys(PACES, brief.pace, (p) => patch({ pace: p }))
+  const transportRadio = radioKeys(LOCAL_TRANSPORT, transport, (t) => patch({ localTransport: [t] }))
   return (
     <>
       <div className="flex flex-col gap-1.5">
@@ -709,16 +765,14 @@ function HowStep({ brief, patch }: StepProps) {
       <section className="flex flex-col gap-2">
         <h2 className={heading}>{T.TripWizard.k28}</h2>
         <div role="radiogroup" aria-label={T.TripWizard.k27} className="grid grid-cols-3 gap-2">
-          {(['relaxed', 'balanced', 'packed'] as const).map((p) => {
+          {PACES.map((p) => {
             const on = brief.pace === p
             const Icon = PACE_ICON[p]
             return (
               <button
                 key={p}
                 type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => patch({ pace: p })}
+                {...pace(p)}
                 className={cx(
                   'flex flex-col items-center gap-1.5 rounded-card px-2 py-3 transition-colors duration-200 ease-out',
                   on ? 'border-2 border-accent bg-accent/12 py-[11px]' : 'border border-border bg-surface hover:border-border-strong',
@@ -760,9 +814,7 @@ function HowStep({ brief, patch }: StepProps) {
               <button
                 key={t}
                 type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => patch({ localTransport: [t] })}
+                {...transportRadio(t)}
                 className={cx(
                   'h-10 rounded-full border px-3.5 text-[14px] transition-colors duration-200 ease-out',
                   on ? 'border-accent bg-accent/12 font-semibold text-accent' : 'border-border-strong bg-surface font-medium hover:border-accent',
@@ -811,6 +863,8 @@ function BudgetStep({ brief, patch }: StepProps) {
   const [eur, setEur] = useState(false)
   const people = travelers(brief)
   const chosen = brief.tier === 'custom' ? 'comfort' : brief.tier
+  const TIERS = ['budget', 'comfort', 'premium'] as const
+  const tier = radioKeys(TIERS, chosen, (t) => patch({ tier: t }))
   const fmt = (ils: number) => (eur ? `€${(Math.round(ils / ILS_PER_EUR / 10) * 10).toLocaleString('en-US')}` : money(ils))
 
   return (
@@ -841,7 +895,7 @@ function BudgetStep({ brief, patch }: StepProps) {
       </div>
 
       <div role="radiogroup" aria-label={T.TripWizard.k9} className="flex flex-col gap-2">
-        {(['budget', 'comfort', 'premium'] as const).map((t) => {
+        {TIERS.map((t) => {
           const e = estimate(brief, t)
           const on = chosen === t
           const parts = [
@@ -854,9 +908,7 @@ function BudgetStep({ brief, patch }: StepProps) {
             <button
               key={t}
               type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => patch({ tier: t })}
+              {...tier(t)}
               className={cx(
                 'flex flex-col gap-3 rounded-card bg-surface text-start transition-colors duration-200 ease-out',
                 on ? 'border-2 border-accent p-[13px] shadow-[0_6px_18px_rgba(11,127,109,0.12)]' : 'border border-border p-3.5 hover:border-border-strong',
