@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, Clock, ExternalLink, Landmark, Minus, Plus, Search, Sparkles, Star, X } from 'lucide-react'
 import { IconButton, cx } from '../components/ui'
 import { DEFAULT_VISIT, dayEnd, dayStart, distanceKm, durationLabel, estimateTransit, fromMin, shortDate, timeRange, toMin } from '../data/helpers'
@@ -40,6 +40,38 @@ export function nextSlot(day: Day, p: { lat: number; lng: number }) {
 /** A short name for a day: its area or city */
 const dayPlace = (d: Day) => d.stops.find((s) => s.area)?.area.split(',')[0] || d.destination?.name || d.city
 
+type ExploreState = { status: 'loading' } | { status: 'error' } | { status: 'done'; places: ExplorePlace[] }
+
+/**
+ * Google places for a category or a search, around an area. Typing waits a moment before searching; a
+ * category loads at once. The last results stay on screen until the new request starts, so the list
+ * doesn't blank on every keystroke. Answers are cached by `explore`.
+ */
+function useExplore(what: { cat: ExploreCat } | { q: string }, area: { center: { lat: number; lng: number }; radius: number } | null): ExploreState {
+  const [state, setState] = useState<ExploreState>({ status: 'loading' })
+  const lat = area?.center.lat
+  const lng = area?.center.lng
+  const radius = area?.radius
+  const q = 'q' in what ? what.q : ''
+  const cat = 'cat' in what ? what.cat : 'top'
+  useEffect(() => {
+    if (lat === undefined || lng === undefined || radius === undefined) return
+    let live = true
+    const run = () => {
+      setState({ status: 'loading' })
+      explore(q ? { q } : { cat }, { center: { lat, lng }, radius })
+        .then((places) => live && setState({ status: 'done', places }))
+        .catch(() => live && setState({ status: 'error' }))
+    }
+    const timer = window.setTimeout(run, q ? 350 : 0)
+    return () => {
+      live = false
+      window.clearTimeout(timer)
+    }
+  }, [lat, lng, radius, q, cat])
+  return state
+}
+
 /**
  * Add places to a day: Google recommendations around the day's stops, by category, and search.
  * Tapping a place opens a sheet for choosing the day, the time and how long to stay.
@@ -60,32 +92,13 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
 
   const [cat, setCat] = useState<ExploreCat>('top')
   const [q, setQ] = useState('')
-  const [places, setPlaces] = useState<ExplorePlace[] | null>(null)
-  const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<ExplorePlace | null>(null)
   // What was added on this visit, for the bar at the bottom
   const [added, setAdded] = useState<{ name: string; dayIndex: number; start: string; end: string }[]>([])
+  // A search needs two letters; until then the category's recommendations show, labelled as such
   const query = q.trim()
-  const areaKey = area ? `${area.center.lat.toFixed(4)},${area.center.lng.toFixed(4)},${area.radius}` : ''
-
-  useEffect(() => {
-    if (!area) return
-    const ctrl = new AbortController()
-    setFailed(false)
-    setPlaces(null)
-    const run = () =>
-      explore(query.length >= 2 ? { q: query } : { cat }, area)
-        .then((r) => !ctrl.signal.aborted && setPlaces(r))
-        .catch(() => !ctrl.signal.aborted && (setFailed(true), setPlaces([])))
-    // Typing waits a moment; a category tap loads at once
-    const timer = window.setTimeout(run, query.length >= 2 ? 350 : 0)
-    return () => {
-      window.clearTimeout(timer)
-      ctrl.abort()
-    }
-    // areaKey stands for the area
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [areaKey, cat, query])
+  const term = query.length >= 2 ? query : ''
+  const results = useExplore(term ? { q: term } : { cat }, area)
 
   if (!day || !area) {
     return (
@@ -100,17 +113,18 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
   const back = () => (history.length > 1 ? history.back() : navigate('/trip/schedule'))
 
   const add = (p: ExplorePlace, d: Day, start: number, minutes: number) => {
-    const info = toPlaceInfo(p, query ? undefined : cat)
+    const info = toPlaceInfo(p, term ? undefined : cat)
     const isNext = !visit && start === nextSlot(d, p).start
     dispatch({ type: 'addPlace', dayId: d.id, place: info, minutes, ...(isNext ? {} : { start: fromMin(start) }), ...(visit ? { visitId: visit.visit.id } : {}) })
     setAdded((a) => [...a, { name: p.name, dayIndex: trip.days.indexOf(d), start: fromMin(start), end: fromMin(start + minutes) }])
   }
-  const quickAdd = (p: ExplorePlace) => add(p, day, visit ? nextInVisit(day, visit, p).start : nextSlot(day, p).start, DEFAULT_VISIT[kindOf(p, query ? undefined : cat)])
+  const quickAdd = (p: ExplorePlace) => add(p, day, visit ? nextInVisit(day, visit, p).start : nextSlot(day, p).start, DEFAULT_VISIT[kindOf(p, term ? undefined : cat)])
 
-  const inTrip = matchTrip(places ?? [], trip.days)
-  const list = (places ?? []).map((p) => ({ p, near: nearestStop(p, day.stops), inTrip: inTrip.get(p.id) }))
+  const places = results.status === 'done' ? results.places : []
+  const inTrip = matchTrip(places, trip.days)
+  const list = places.map((p) => ({ p, near: nearestStop(p, day.stops), inTrip: inTrip.get(p.id) }))
   // Recommendations: closest to the day's route first among the well-rated; search keeps Google's order
-  if (!query) list.sort((a, b) => (a.near?.km ?? 0) - (b.near?.km ?? 0) - ((a.p.rating ?? 0) - (b.p.rating ?? 0)) * 0.6)
+  if (!term) list.sort((a, b) => (a.near?.km ?? 0) - (b.near?.km ?? 0) - ((a.p.rating ?? 0) - (b.p.rating ?? 0)) * 0.6)
   // Places already in the trip go last: they're there to show it, not to add again
   list.sort((a, b) => Number(!!a.inTrip) - Number(!!b.inTrip))
 
@@ -176,7 +190,7 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
         )}
       </label>
 
-      {!query && (
+      {!term && (
         <div role="group" aria-label={T.AddPlaces.k47} className="no-scrollbar flex gap-2 overflow-x-auto px-3.5 pt-3 pb-0.5">
           {cats.map((c) => (
             <button
@@ -197,9 +211,9 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
         </div>
       )}
 
-      <section aria-label={query ? T.AddPlaces.k46 : T.AddPlaces.k45} className="flex flex-col gap-2 px-3.5 pt-3.5">
+      <section aria-label={term ? T.AddPlaces.k46 : T.AddPlaces.k45} className="flex flex-col gap-2 px-3.5 pt-3.5">
         <div className="mb-0.5 flex flex-col gap-0.5">
-          <h2 className="text-[17px] font-bold">{query ? T.AddPlaces.k44(query) : cat === 'top' ? (day.stops.length ? T.AddPlaces.k43 : T.AddPlaces.k42(dayPlace(day))) : cats.find((c) => c.id === cat)?.label}</h2>
+          <h2 className="text-[17px] font-bold">{term ? T.AddPlaces.k44(term) : cat === 'top' ? (day.stops.length ? T.AddPlaces.k43 : T.AddPlaces.k42(dayPlace(day))) : cats.find((c) => c.id === cat)?.label}</h2>
           <span className="text-xs text-muted">
             {day.stops.length ? T.AddPlaces.k41(dayIndex + 1) : T.AddPlaces.k40(dayPlace(day))}
           </span>
@@ -207,14 +221,14 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
 
         {!exploreAvailable() ? (
           <p className="rounded-card bg-raised p-4 text-sm text-muted">{T.AddPlaces.k39}</p>
-        ) : places === null ? (
+        ) : results.status === 'loading' ? (
           <p role="status" className="py-6 text-center text-sm text-muted">
             {T.AddPlaces.k38}
           </p>
-        ) : failed ? (
+        ) : results.status === 'error' ? (
           <p className="py-6 text-center text-sm text-muted">{T.AddPlaces.k37}</p>
         ) : list.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">{query ? T.AddPlaces.k36(query) : T.AddPlaces.k35}</p>
+          <p className="py-6 text-center text-sm text-muted">{term ? T.AddPlaces.k36(term) : T.AddPlaces.k35}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {list.map(({ p, near, inTrip }) => (
@@ -263,7 +277,7 @@ export default function AddPlaces({ dayId, visitId }: { dayId: string; visitId?:
           place={open}
           days={trip.days}
           initialDayId={day.id}
-          defaultMinutes={DEFAULT_VISIT[kindOf(open, query ? undefined : cat)]}
+          defaultMinutes={DEFAULT_VISIT[kindOf(open, term ? undefined : cat)]}
           fixedSlot={visit ? nextInVisit(day, visit, open) : undefined}
           onAdd={(d, start, minutes) => {
             add(open, d, start, minutes)
@@ -395,24 +409,37 @@ export function AddSheet({
   const overlap = own ? day.stops.find((s) => toMin(s.start) < end && toMin(s.end) > start) : undefined
   const late = end > toMin(dayEnd(day))
   const hours = hoursOn(p.hours, day.date)
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const sheet = useRef<HTMLElement>(null)
 
-  useEffect(() => {
+  // A native modal <dialog>: the browser keeps focus inside it, makes the page behind it inert and handles
+  // Escape. On close, focus goes back to whatever opened it. Before paint, so it never shows non-modal.
+  useLayoutEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const dialog = dialogRef.current
+    dialog?.showModal()
     sheet.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    return () => {
+      dialog?.close() // while it's modal the page is inert, and focus can't move back to it
+      opener?.focus()
+    }
+  }, [])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <dialog
+      ref={dialogRef}
+      aria-label={T.AddPlaces.k23(p.name)}
+      onCancel={(e) => {
+        e.preventDefault() // the screen closes it, by no longer rendering it
+        onClose()
+      }}
+      className="m-0 size-full max-h-none max-w-none bg-transparent p-0 text-text backdrop:bg-transparent"
+    >
+      <div className="fixed inset-0 flex items-end justify-center">
       <button type="button" aria-label={T.AddPlaces.k22} onClick={onClose} className="absolute inset-0 bg-[rgba(21,24,29,0.45)]" />
       <section
         ref={sheet}
         tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={T.AddPlaces.k23(p.name)}
         className="relative flex max-h-[92vh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[28px] bg-bg outline-none"
       >
         <div className="relative shrink-0">
@@ -552,6 +579,7 @@ export function AddSheet({
           </button>
         </div>
       </section>
-    </div>
+      </div>
+    </dialog>
   )
 }
