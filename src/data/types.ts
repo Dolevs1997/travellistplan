@@ -219,6 +219,8 @@ export interface TripBrief {
   pace: 'relaxed' | 'balanced' | 'packed'
   kosher: boolean
   mustSee: string[]
+  /** Google place ids of must-see places picked before the trip existed: the builder puts each in a day */
+  mustSeeIds?: string[]
   interests: string[]
   localTransport: string[]
   /** Keep walks between stops short (about 15 minutes) */

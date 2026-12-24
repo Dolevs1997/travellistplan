@@ -1,6 +1,9 @@
 /* eslint-disable */
 // Hebrew text of the app, by screen/module. The English file (en.ts) has the same keys.
 
+/** Hebrew "to" (ל) before a name: a name starting with a single ו doubles it (וינה → לווינה) */
+const heTo = (name: string) => (name.startsWith('ו') && !name.startsWith('וו') ? `לו${name}` : `ל${name}`)
+
 export const he = {
   AddPlaces: {
     k1: "הוספה ליום",
@@ -1020,6 +1023,37 @@ export const he = {
     k58: 'אטרקציות',
     k59: 'בתי קפה',
     k60: 'מסעדות',
+  },
+  Dest: {
+    k1: "לאן טסים בחודשים הקרובים?",
+    k2: "העונה שלה עכשיו",
+    k3: "טיסה",
+    k4: "מטבע",
+    k5: "ימים מומלצים",
+    k6: "על העיר",
+    k7: (a0: unknown) => `למה דווקא ב${a0}`,
+    k8: "המקומות הפופולריים",
+    k9: "לפי דירוגים ב-Google",
+    k10: "לכל המקומות",
+    k11: (a0: unknown) => `טיפים ${heTo(String(a0))}`,
+    k12: (a0: unknown) => `לבנות טיול ${heTo(String(a0))}`,
+    k13: "בשלב הבא בוחרים תאריכים, תקציב וקצב",
+    k14: "פחות מקומות",
+    k15: "טוענים מקומות…",
+    k16: "לא הצלחנו לטעון מקומות כרגע.",
+    k17: "הכי פופולרי",
+    k18: "חזרה",
+    k19: "תמונות: Wikipedia ו-Google",
+    k20: (a0: unknown) => `לבנות טיול ${heTo(String(a0))} עם המקום הזה`,
+    k21: (a0: unknown) => `${a0} ייכנס לטיול כמקום שחייבים לראות`,
+    k22: "שעות פתיחה",
+    k23: "אחרי שתבנו טיול, יופיעו כאן השעות של היום שבו תבקרו.",
+    k24: "לאן הפעם?",
+    k25: "תכננו טיול חדש, או קבלו רעיון מהיעדים שבעונה",
+    k26: (a0: unknown, a1: unknown) => `${a0}, העונה: ${a1}`,
+    k27: "היעד לא נמצא.",
+    k28: "עכשיו",
+    k29: "שעות הפתיחה לא ידועות",
   },
   Spot: {
     k1: (a0: unknown, a1: unknown) => `נוסף ליום ${a0} · ${a1}`,

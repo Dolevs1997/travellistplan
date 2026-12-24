@@ -79,9 +79,18 @@ export const clearDraft = () => {
 }
 
 /** Home: start the wizard, optionally with a destination already chosen */
-export function startWizard(destination?: Destination) {
+export function startWizard(destination?: Destination, mustSee?: { id: string; name: string }) {
   const d = loadDraft()
-  const brief = destination ? { ...d.brief, legs: [{ destination, nights: 3 }], multi: true, transfers: [] } : d.brief
+  const brief = destination
+    ? {
+        ...d.brief,
+        legs: [{ destination, nights: 3 }],
+        multi: true,
+        transfers: [],
+        mustSee: mustSee ? [mustSee.name] : [],
+        mustSeeIds: mustSee ? [mustSee.id] : [],
+      }
+    : d.brief
   saveDraft({ brief, step: destination ? 0 : d.step })
   navigate('/new')
 }

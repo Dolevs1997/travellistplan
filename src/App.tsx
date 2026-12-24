@@ -24,6 +24,7 @@ import Lodging from './screens/Lodging'
 import City from './screens/City'
 import Overview from './screens/Overview'
 import EditFlights from './screens/EditFlights'
+import DestPreview from './screens/DestPreview'
 
 export default function App() {
   const route = useRoute()
@@ -73,6 +74,9 @@ export default function App() {
       return <Profile />
     case 'place':
       return tripScreen(<PlaceDetail stopId={param ?? ''} />)
+    case 'dest':
+      // A destination from the home screen, and its places, before there is a trip to it
+      return extra === 'spot' ? <Spot key={extra2} id={decodeURIComponent(extra2 ?? '')} dest={param} /> : <DestPreview key={param} id={param ?? ''} />
     case 'spot':
       return tripScreen(<Spot key={param} id={param ?? ''} dayId={extra} />)
     case 'days':

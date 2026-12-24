@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Globe, MapPin, Navigation, Phone, Plus, Ticket } from 'lucide-react'
+import { idea } from '../data/seasonal'
+import { startWizard } from './TripWizard'
 import PlaceMap from '../components/PlaceMap'
 import { PlaceGallery, PlaceSections } from '../components/PlaceInfo'
 import { Action } from '../components/PlaceParts'
@@ -17,8 +19,10 @@ import { T } from '../i18n'
 /**
  * Any place picked on the map (not in the trip yet): photos, rating and reviews, hours on your day,
  * what to do, tickets, navigation – and adding it to a day.
+ * With `dest` it was opened from a destination's page before there is a trip there: no day,
+ * the week's hours, and building a trip with it instead of adding it to a day.
  */
-export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
+export default function Spot({ id, dayId, dest }: { id: string; dayId?: string; dest?: string }) {
   const { state, dispatch } = useTrip()
   const { trip } = state
   const [google, setGoogle] = useState<RestaurantDetails | null | undefined>(undefined)
@@ -26,7 +30,8 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState('')
   const tickets = useRef<HTMLElement>(null)
-  const day = trip.days.find((d) => d.id === dayId) ?? trip.days.find((d) => d.id === state.activeDayId) ?? trip.days[0]
+  const forDest = dest ? idea(dest) : null
+  const day = dest ? undefined : (trip.days.find((d) => d.id === dayId) ?? trip.days.find((d) => d.id === state.activeDayId) ?? trip.days[0])
 
   useEffect(() => {
     let live = true
@@ -45,7 +50,7 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
     }
   }, [id])
 
-  const back = () => (window.history.length > 1 ? window.history.back() : navigate('/nearby'))
+  const back = () => (window.history.length > 1 ? window.history.back() : navigate(dest ? `/dest/${dest}` : '/nearby'))
 
   if (google === null)
     return (
@@ -68,15 +73,20 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
   // Tickets: judged like a trip stop of the same kind
   const asStop = { kind, needsBooking: false } as Stop
   const ticketed = sellsTickets(asStop, google.types)
-  const inTrip = matchTrip([place], trip.days).get(place.id)
-  const city = day ? (dayDestination(trip, day)?.name ?? day.city) : ''
+  const inTrip = dest ? undefined : matchTrip([place], trip.days).get(place.id)
+  const city = forDest ? forDest.dest.name : day ? (dayDestination(trip, day)?.name ?? day.city) : ''
   const hours = day ? hoursOn(google.hours, day.date) : undefined
 
   return (
-    <div className="mx-auto flex min-h-full max-w-[560px] flex-col pb-28">
+    <div className={`mx-auto flex min-h-full max-w-[560px] flex-col ${forDest ? 'pb-36' : 'pb-28'}`}>
       <PlaceGallery photos={photosFor(google, wiki)} name={google.name} onBack={back} fallback={<PlaceMap lat={google.lat} lng={google.lng} />} />
 
       <header className="flex flex-col gap-1.5 px-4 pt-3.5">
+        {forDest && (
+          <a href={href(`/dest/${forDest.id}`)} className="self-start text-[13px] font-medium text-accent">
+            {forDest.dest.name}, {forDest.dest.country}
+          </a>
+        )}
         <h1 className="text-[26px] leading-tight font-bold">{google.name}</h1>
         <span className="text-sm text-muted">
           {google.rating ? (
@@ -116,6 +126,26 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
         {google.phone && <Action href={`tel:${google.phone.replace(/\s/g, '')}`} icon={<Phone size={20} />} label={T.Spot.k8} />}
       </div>
 
+      {forDest && (
+        <section aria-labelledby="spot-hours" className="mx-4 mt-4 flex flex-col gap-2 rounded-[20px] border border-border bg-surface px-4 py-3.5">
+          <h2 id="spot-hours" className="text-base font-semibold">
+            {T.Dest.k22}
+          </h2>
+          {google.hours?.length ? (
+            <ul className="flex flex-col gap-1 text-[14px]">
+              {google.hours.map((h) => (
+                <li key={h}>
+                  <bdi>{h}</bdi>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[14px] text-muted">{T.Dest.k29}</p>
+          )}
+          <p className="border-t border-border pt-2 text-xs leading-relaxed text-muted">{T.Dest.k23}</p>
+        </section>
+      )}
+
       <PlaceSections google={google} wiki={wiki} ticketsRef={tickets} tickets={ticketed ? { name: google.name, city, website: google.website } : undefined} />
 
       <section aria-label={T.Spot.k7} className="flex flex-col gap-2.5 px-4 pt-5">
@@ -136,7 +166,19 @@ export default function Spot({ id, dayId }: { id: string; dayId?: string }) {
       </p>
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[560px] border-t border-border bg-bg px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
-        {inTrip ? (
+        {forDest ? (
+          <div className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => startWizard(forDest.dest, { id: google.id, name: google.name })}
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-3 text-base font-semibold text-on-accent"
+            >
+              <Plus size={18} aria-hidden="true" />
+              <span className="truncate">{T.Dest.k20(forDest.dest.name)}</span>
+            </button>
+            <span className="text-center text-xs text-muted">{T.Dest.k21(google.name)}</span>
+          </div>
+        ) : inTrip ? (
           <a
             href={href(`/place/${inTrip.stop.id}`)}
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-accent text-base font-semibold text-accent"

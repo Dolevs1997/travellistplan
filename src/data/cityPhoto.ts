@@ -46,8 +46,20 @@ async function summary(lang: 'he' | 'en', title: string): Promise<CityPhoto | nu
   return { src, page }
 }
 
-export async function fetchCityPhoto(dest: Destination): Promise<CityPhoto | null> {
-  if (memory.has(dest.id)) return memory.get(dest.id) ?? null
+/** Requests still on the way, by destination: cards showing the same city share one */
+const inflight = new Map<string, Promise<CityPhoto | null>>()
+
+export function fetchCityPhoto(dest: Destination): Promise<CityPhoto | null> {
+  if (memory.has(dest.id)) return Promise.resolve(memory.get(dest.id) ?? null)
+  let p = inflight.get(dest.id)
+  if (!p) {
+    p = loadCityPhoto(dest).finally(() => inflight.delete(dest.id))
+    inflight.set(dest.id, p)
+  }
+  return p
+}
+
+async function loadCityPhoto(dest: Destination): Promise<CityPhoto | null> {
   const cached = readCache()
   if (dest.id in cached) {
     memory.set(dest.id, cached[dest.id])

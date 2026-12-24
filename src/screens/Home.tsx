@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, Bell, Compass, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, Bell, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { BottomNav, Fab, IconButton, ScreenHeader, Tag, cx } from '../components/ui'
 import { countdownLabel, daysUntil, isoInDays, tripRange, tripStats } from '../data/helpers'
 import type { Destination, Trip } from '../data/types'
@@ -7,6 +7,7 @@ import { isSampleTrip, useTrip } from '../state/TripStore'
 import { startWizard } from './TripWizard'
 import { destinationSub, useDestinationSearch } from '../data/useDestinationSearch'
 import { useCityPhoto } from '../data/cityPhoto'
+import { idea, inSeason, seasonLabel, upcomingIdeas, type Idea } from '../data/seasonal'
 import { href, navigate } from '../router'
 import { T } from '../i18n'
 
@@ -68,10 +69,14 @@ export default function Home() {
   }
 
   const [notice, setNotice] = useState('')
+  // One toast at a time: a new message restarts the timer instead of being cleared by the last one's
+  const noticeTimer = useRef<number | undefined>(undefined)
   const flash = (msg: string) => {
+    window.clearTimeout(noticeTimer.current)
     setNotice(msg)
-    window.setTimeout(() => setNotice(''), 2200)
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 2200)
   }
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), [])
 
   return (
     <div className="mx-auto min-h-full max-w-[560px] px-5 pt-5 pb-[180px]">
@@ -103,6 +108,8 @@ export default function Home() {
           <EmptyCard onNew={newTrip} />
         )}
 
+        <SeasonalIdeas />
+
         {others.length > 0 && (
           <section className="flex flex-col gap-3" aria-labelledby="other-trips">
             <h2 id="other-trips" className="text-lg font-semibold">
@@ -133,21 +140,45 @@ export default function Home() {
   )
 }
 
-/** Search field: matching destinations appear under it; picking one starts the new-trip wizard there */
+/**
+ * Search field: matching destinations appear under it; picking one starts the new-trip wizard there.
+ * A combobox (WAI-ARIA APG): focus stays in the field, the arrow keys move through the suggestions,
+ * Enter picks the highlighted one (or the first), Escape closes the list.
+ */
 function DestinationSearch() {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
   const listId = useId()
   const query = q.trim()
   const { matches, loading, noMatch, hebrewMiss } = useDestinationSearch(query)
   const pick = (d: Destination) => startWizard(d)
+  const shown = open && matches.length > 0
+  // The highlighted suggestion, if it's still in the list
+  const current = shown && active < matches.length ? active : -1
+  const optionId = (i: number) => `${listId}-${i}`
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!matches.length) return
+      setOpen(true)
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      setActive((current + step + matches.length) % matches.length)
+    } else if (e.key === 'Escape' && shown) {
+      e.preventDefault()
+      setOpen(false)
+      setActive(-1)
+    }
+  }
 
   return (
       <form
         role="search"
         onSubmit={(e) => {
           e.preventDefault()
-          if (matches[0]) pick(matches[0])
+          const d = matches[current] ?? matches[0]
+          if (d) pick(d)
           else startWizard()
         }}
         className="relative"
@@ -161,14 +192,17 @@ function DestinationSearch() {
             onChange={(e) => {
               setQ(e.target.value)
               setOpen(true)
+              setActive(-1)
             }}
             onFocus={() => setOpen(true)}
-            onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={onKeyDown}
             placeholder={T.Home.k31}
             role="combobox"
-            aria-expanded={open && matches.length > 0}
+            aria-expanded={shown}
             aria-controls={listId}
             aria-autocomplete="list"
+            aria-activedescendant={current >= 0 ? optionId(current) : undefined}
             className="min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted"
           />
         </label>
@@ -177,27 +211,30 @@ function DestinationSearch() {
             {loading ? T.Home.k30 : hebrewMiss ? T.Home.k29 : T.Home.k28(query)}
           </p>
         )}
-        {open && matches.length > 0 && (
+        {shown && (
           <ul
             id={listId}
             role="listbox"
             aria-label={T.Home.k27}
             className="absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-card border border-border bg-surface shadow-[var(--float-shadow)]"
           >
-            {matches.map((d) => (
-              <li key={d.id} role="option" aria-selected="false">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => pick(d)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-raised"
-                >
-                  <MapPin size={18} className="shrink-0 text-accent" aria-hidden="true" />
-                  <span className="flex flex-col">
-                    <span className="text-[15px] font-medium">{d.name}</span>
-                    <span className="text-[12px] text-muted">{destinationSub(d)}</span>
-                  </span>
-                </button>
+            {matches.map((d, i) => (
+              <li
+                key={d.id}
+                id={optionId(i)}
+                role="option"
+                aria-selected={i === current}
+                // Keeps focus in the field, so the list doesn't close before the click lands
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => pick(d)}
+                className={cx('flex cursor-pointer items-center gap-3 px-4 py-3 text-start', i === current && 'bg-raised')}
+              >
+                <MapPin size={18} className="shrink-0 text-accent" aria-hidden="true" />
+                <span className="flex flex-col">
+                  <span className="text-[15px] font-medium">{d.name}</span>
+                  <span className="text-[12px] text-muted">{destinationSub(d)}</span>
+                </span>
               </li>
             ))}
           </ul>
@@ -362,63 +399,124 @@ function TripActions({ name, onEdit, onDelete }: { name: string; onEdit: () => v
   )
 }
 
-/** "Delete this trip?" – deleting can't be undone */
+/**
+ * "Delete this trip?" – deleting can't be undone. A native modal <dialog>: the browser keeps focus inside it,
+ * makes the page behind it inert and closes it on Escape; on close, focus goes back to the button that opened it.
+ */
 function ConfirmDelete({ trip, onConfirm, onCancel }: { trip: Trip; onConfirm: () => void; onCancel: () => void }) {
   const titleId = useId()
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
+  // Before paint, so it never shows as a non-modal box for a frame
+  useLayoutEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const dialog = dialogRef.current
+    dialog?.showModal()
     cancelRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
+    return () => {
+      dialog?.close() // while it's modal the page is inert, and focus can't move back to it
+      opener?.focus()
+    }
+  }, [])
   const stops = trip.days.reduce((n, d) => n + d.stops.length, 0)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={onCancel}>
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-[420px] flex-col gap-4 rounded-phone bg-surface p-5 shadow-[var(--float-shadow)]"
-      >
-        <div className="flex flex-col gap-1.5">
-          <h2 id={titleId} className="text-lg font-bold">
-            {T.Home.k10}{trip.name}{T.Home.k9}
-          </h2>
-          <p className="text-[14px] leading-relaxed text-muted">
-            {trip.days.length ? T.Home.k48(trip.days.length, stops ? T.Home.k46(stops === 1 ? T.Home.k8 : T.Home.k7(stops)) : '') : ''}{T.Home.k6}
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <button ref={cancelRef} type="button" onClick={onCancel} className="h-12 rounded-tile border border-border-strong bg-surface text-[15px] font-medium">
-            {T.Home.k5}
-          </button>
-          <button type="button" onClick={onConfirm} className="h-12 rounded-tile bg-[#B42318] text-[15px] font-semibold text-white">
-            {T.Home.k4}
-          </button>
+    <dialog
+      ref={dialogRef}
+      role="alertdialog"
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault() // the screen closes it, by no longer rendering it
+        onCancel()
+      }}
+      className="m-0 size-full max-h-none max-w-none bg-transparent p-0 backdrop:bg-black/40"
+    >
+      <div className="flex size-full items-end justify-center p-4 sm:items-center" onClick={onCancel}>
+        <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-[420px] flex-col gap-4 rounded-phone bg-surface p-5 text-text shadow-[var(--float-shadow)]">
+          <div className="flex flex-col gap-1.5">
+            <h2 id={titleId} className="text-lg font-bold">
+              {T.Home.k10}{trip.name}{T.Home.k9}
+            </h2>
+            <p className="text-[14px] leading-relaxed text-muted">
+              {trip.days.length ? T.Home.k48(trip.days.length, stops ? T.Home.k46(stops === 1 ? T.Home.k8 : T.Home.k7(stops)) : '') : ''}{T.Home.k6}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button ref={cancelRef} type="button" onClick={onCancel} className="h-12 rounded-tile border border-border-strong bg-surface text-[15px] font-medium">
+              {T.Home.k5}
+            </button>
+            <button type="button" onClick={onConfirm} className="h-12 rounded-tile bg-[#B42318] text-[15px] font-semibold text-white">
+              {T.Home.k4}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }
 
-/** No destination chosen yet: an invitation to plan */
+/** No destination chosen yet: a big photo and an invitation to plan */
 function EmptyCard({ onNew }: { onNew: () => void }) {
+  const hero = idea('amalfi')
+  const photo = useCityPhoto(hero?.dest)
+  const [failed, setFailed] = useState(false)
   return (
-    <article className="flex flex-col items-center gap-4 rounded-phone border border-dashed border-border-strong bg-surface px-6 py-9 text-center">
-      <span className="flex size-14 items-center justify-center rounded-full bg-water text-accent" aria-hidden="true">
-        <Compass size={26} />
-      </span>
-      <div className="flex flex-col gap-1.5">
-        <h2 className="text-[17px] font-semibold">{T.Home.k3}</h2>
-        <p className="max-w-[280px] text-[14px] leading-relaxed text-muted">{T.Home.k2}</p>
+    <article className="relative flex min-h-[300px] flex-col justify-end overflow-hidden rounded-phone bg-water text-white">
+      {photo && !failed && <img src={photo.src} alt="" onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />}
+      <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(12,14,18,0.86)_0%,rgba(12,14,18,0.45)_45%,rgba(12,14,18,0.05)_75%)]" aria-hidden="true" />
+      <div className="relative flex flex-col gap-3 p-5">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[28px] leading-tight font-extrabold">{T.Dest.k24}</h2>
+          <p className="max-w-[300px] text-[14px] leading-relaxed text-white/90">{T.Dest.k25}</p>
+        </div>
+        <button type="button" onClick={onNew} className="flex h-12 items-center justify-center gap-2 self-start rounded-tile bg-accent px-5 text-[15px] font-semibold text-on-accent">
+          <Plus size={18} aria-hidden="true" />
+          {T.Home.k1}
+        </button>
       </div>
-      <button type="button" onClick={onNew} className="flex h-12 items-center gap-2 rounded-tile bg-accent px-5 text-[15px] font-semibold text-on-accent">
-        <Plus size={18} aria-hidden="true" />
-        {T.Home.k1}
-      </button>
     </article>
+  )
+}
+
+/** "Where to fly in the coming months?": photo cards of cities in season soon; each opens the city's page */
+function SeasonalIdeas() {
+  const ideas = upcomingIdeas()
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="seasonal">
+      <h2 id="seasonal" className="text-lg font-semibold">
+        {T.Dest.k1}
+      </h2>
+      <ul className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5">
+        {ideas.map((i) => (
+          <li key={i.id} className="shrink-0">
+            <IdeaCard idea={i} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function IdeaCard({ idea: i }: { idea: Idea }) {
+  const photo = useCityPhoto(i.dest)
+  const [failed, setFailed] = useState(false)
+  return (
+    <a href={href(`/dest/${i.id}`)} aria-label={T.Dest.k26(i.dest.name, seasonLabel(i))} className="relative flex h-[214px] w-[164px] flex-col justify-end overflow-hidden rounded-card bg-water text-white">
+      {photo && !failed ? (
+        <img src={photo.src} alt="" loading="lazy" onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center text-accent" aria-hidden="true">
+          <MapPin size={28} />
+        </span>
+      )}
+      <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(12,14,18,0.86)_0%,rgba(12,14,18,0.5)_40%,rgba(12,14,18,0)_70%)]" aria-hidden="true" />
+      {inSeason(i) && (
+        <span className="absolute top-2.5 start-2.5 flex h-6 items-center rounded-full bg-white px-2.5 text-[11px] font-semibold text-[#15181D]">{T.Dest.k28}</span>
+      )}
+      <span className="relative flex flex-col gap-0.5 p-3">
+        <span className="text-[17px] font-bold">{i.dest.name}</span>
+        <span className="text-xs text-white/90">{seasonLabel(i)}</span>
+      </span>
+    </a>
   )
 }
 

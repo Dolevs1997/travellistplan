@@ -6,6 +6,8 @@ import { hoursOn } from './explore'
 import { DEFAULT_VISIT, distanceKm, estimateTransit, fromMin, tripLegs } from './helpers'
 import type { PlaceInfo, Stop, Trip, TripBrief } from './types'
 import { visitsOnDay } from './visits'
+import { restaurant } from './eat'
+import { detailsToExplore } from './placeFull'
 import { T } from '../i18n'
 
 /**
@@ -51,6 +53,28 @@ function candidates(lists: { cat: ExploreCat; places: ExplorePlace[] }[], food: 
   const all = [...seen.values()]
   const good = all.filter((c) => (c.place.rating ?? 0) >= 4 && (c.place.ratingCount ?? 0) >= 50)
   return (good.length >= 6 ? good : all).sort((a, b) => b.score - a.score)
+}
+
+/**
+ * Must-see places picked before the trip existed (from a destination's page) go to the top of the list,
+ * so each becomes a day's main place. One that the searches missed is fetched by its id, if it's in this city.
+ */
+async function withMustSee(sights: Cand[], ids: string[] | undefined, center: { lat: number; lng: number }) {
+  if (!ids?.length) return sights
+  const top = (sights[0]?.score ?? 0) + 1
+  const out = [...sights]
+  for (const id of ids) {
+    const i = out.findIndex((c) => c.id === id)
+    if (i >= 0) {
+      out[i] = { ...out[i], score: top }
+      continue
+    }
+    const g = await restaurant(id).catch(() => null)
+    if (!g || distanceKm(g, center) > 25) continue
+    const p = detailsToExplore(g)
+    out.push({ id: p.id, place: toPlaceInfo(p), score: top })
+  }
+  return out.sort((a, b) => b.score - a.score)
 }
 
 /** Where to sleep when nothing is booked: the middle of the best places, named after the closest one */
@@ -216,7 +240,7 @@ export async function autoBuild(trip: Trip, onLeg: (done: number, total: number)
       Promise.all((['top', 'sights'] as ExploreCat[]).map((c) => load(c, wide))),
       Promise.all([load(foodCat), load(foodCat, near), load(foodCat, { center, radius: 3000 })]),
     ])
-    const sights = candidates([...sightLists, ...wideLists], false)
+    const sights = await withMustSee(candidates([...sightLists, ...wideLists], false), brief.mustSeeIds, center)
     pools.push({ sights, food: candidates(foodLists, true) })
     stays.push(only ? (brief.stays?.[i] ?? null) : booked ? null : areaOf(sights))
     onLeg(i + 1, legs.length)
