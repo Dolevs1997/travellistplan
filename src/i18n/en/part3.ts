@@ -365,6 +365,8 @@ export const TripScreen: Dict['TripScreen'] = {
   k32: 'No location permission. To see restaurants near you, allow location access in the browser settings and try again.',
   k33: "This browser doesn't support finding your location",
   k34: 'Link copied',
+  k35: 'All days',
+  k36: 'Map',
 }
 
 export const TripStore: Dict['TripStore'] = {

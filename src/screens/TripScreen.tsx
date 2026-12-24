@@ -26,6 +26,10 @@ const HALF = 0.6
 const FULL = 0.94
 const SNAPS: (string | number)[] = [PEEK, HALF, FULL]
 
+/** A small button with an icon and its name under it */
+const LABELED_ICON =
+  'flex h-11 min-w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-tile border border-border bg-raised px-1.5 text-accent transition-colors duration-200 ease-out hover:border-border-strong'
+
 export default function TripScreen({ expanded }: { expanded: boolean }) {
   const { state, dispatch } = useTrip()
   const { trip, activeDayId, selectedStopId } = state
@@ -197,8 +201,9 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
                 <PeekContent trip={trip} day={day} dayIndex={dayIndex} selectedStopId={selectedStopId} onSelect={selectStop} onAllDay={() => changeSnap(FULL)} onDay={(id) => dispatch({ type: 'setDay', dayId: id })} />
               ) : (
                 <>
-                  <header className="flex items-center justify-between gap-3">
-                    <div className="flex flex-col gap-1">
+                  {/* On a narrow phone the buttons drop under the title instead of squeezing it */}
+                  <header className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 basis-[180px] flex-col gap-1">
                       <h2 className="text-2xl font-bold">
                         {T.TripScreen.k19} {dayIndex + 1} · {day.title}
                       </h2>
@@ -214,12 +219,15 @@ export default function TripScreen({ expanded }: { expanded: boolean }) {
                         <ListPlus size={18} aria-hidden="true" />
                         {T.TripScreen.k16}
                       </a>
-                      <IconButton label={T.TripScreen.k15} to="/days" variant="raised" className="text-accent">
-                        <CalendarRange size={20} aria-hidden="true" />
-                      </IconButton>
-                      <IconButton label={T.TripScreen.k14} onClick={() => changeSnap(PEEK)} variant="raised" className="text-accent">
-                        <MapIcon size={20} aria-hidden="true" />
-                      </IconButton>
+                      {/* Icon with its name under it, so it's clear what each one does; the hover title says more */}
+                      <a href={href('/days')} title={T.TripScreen.k15} className={LABELED_ICON}>
+                        <CalendarRange size={18} aria-hidden="true" />
+                        <span className="text-[10px] leading-none font-semibold">{T.TripScreen.k35}</span>
+                      </a>
+                      <button type="button" title={T.TripScreen.k14} onClick={() => changeSnap(PEEK)} className={LABELED_ICON}>
+                        <MapIcon size={18} aria-hidden="true" />
+                        <span className="text-[10px] leading-none font-semibold">{T.TripScreen.k36}</span>
+                      </button>
                     </div>
                   </header>
                   <DayChips days={shownDays(trip)} activeId={day.id} onSelect={(id) => dispatch({ type: 'setDay', dayId: id })} />
